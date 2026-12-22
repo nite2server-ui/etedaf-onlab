@@ -20,6 +20,10 @@ describe('PortalPage', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => {
+    component.ngOnDestroy();
+  });
+
   it('should create and expose both school portal links', () => {
     expect(component).toBeTruthy();
     const compiled = fixture.nativeElement as HTMLElement;
@@ -27,5 +31,27 @@ describe('PortalPage', () => {
     expect(links.length).toBe(2);
     expect(links[0].getAttribute('href')).toContain('/onlab/login');
     expect(links[1].getAttribute('href')).toBe('https://tag.etedaf.com.br');
+  });
+
+  it('should cycle through the 3 school photos via arrows and dots', () => {
+    expect(component.currentSlide).toBe(0);
+    component.nextSlide();
+    expect(component.currentSlide).toBe(1);
+    component.nextSlide();
+    expect(component.currentSlide).toBe(2);
+    component.nextSlide();
+    expect(component.currentSlide).toBe(0);
+    component.prevSlide();
+    expect(component.currentSlide).toBe(2);
+    component.goToSlide(1);
+    expect(component.currentSlide).toBe(1);
+  });
+
+  it('should render navigation items and the NITE², Estagiários and Sobre sections', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelectorAll('nav.hub-nav a').length).toBe(4);
+    expect(compiled.querySelector('#nite2')).toBeTruthy();
+    expect(compiled.querySelector('#estagiarios')).toBeTruthy();
+    expect(compiled.querySelector('#sobre')).toBeTruthy();
   });
 });

@@ -256,7 +256,10 @@ Após editar, rode `npm run lint`, `npm run format:check`, `npm --prefix Reserva
 
 ## Fase 5 — Frontend na Nova Conta Vercel (2 Projetos Separados)
 
-### Projeto 1 — Portal `/` + On Lab (`/onlab/*`)
+### Projeto 1 — Portal `/` + On Lab (`/onlab/*`) *(VALIDAÇÃO CONCLUÍDA)*
+
+> **Status:** validado em **`https://etedaf-onlab.vercel.app`** — cookie `httpOnly` mantendo sessão ativa após `F5`, **Savita Leal** exibida como **Admin Principal**, e fluxos de **Salas** e **Equipamentos** funcionando normalmente.
+
 1. Na nova conta da [Vercel](https://vercel.com/), importe o repositório oficial do GitHub com:
    * **Root Directory:** `Reservas-ETEDAF-main`
    * **Build Command:** `npm run build`
@@ -280,23 +283,50 @@ Após editar, rode `npm run lint`, `npm run format:check`, `npm --prefix Reserva
 
 ## Fase 6 — Transferência do Domínio `etedaf.com.br` (DNS na Nova Conta Vercel)
 
-Como o DNS já usa os nameservers da Vercel (`ns1.vercel-dns.com` / `ns2.vercel-dns.com`) no Registro.br e você tem acesso total a ambas as contas:
+Como o DNS já usa os nameservers da Vercel (`ns1.vercel-dns.com` / `ns2.vercel-dns.com`) no Registro.br e você tem acesso total a ambas as contas, **não é necessário alterar nada no Registro.br**.
 
-1. **Backup obrigatório:** na **conta Vercel antiga**, vá em *Account/Team → Domains → `etedaf.com.br` → DNS Records* e anote/salve **todos** os registros existentes (`TXT`, `MX`, `CNAME`, etc.).
-2. **Remover ou transferir da conta antiga:**
-   * Opção mais direta: na conta Vercel antiga, use **Transfer** em *Account/Team → Domains → `etedaf.com.br`* para mover a zona para a nova conta/time, **ou**
-   * Alternativa: remova `etedaf.com.br` e `www.etedaf.com.br` do projeto e da aba *Domains* da conta antiga e adicione na nova conta Vercel.
+### 6.1 Análise dos registros DNS atuais (`DNS_Records.jpeg`)
+
+| Registro atual (Name / Type / Value) | O que é | O que fazer na conta nova |
+| :--- | :--- | :--- |
+| `(raiz)` · `TXT` · `google-site-verification=xJzji58lYh6GRTayqqA...` | Verificação de propriedade do domínio no Google (Search Console / Play Console) | **Único registro que vale copiar por inteiro** (valor completo, sem truncar), caso ainda seja usado nos serviços do Google. |
+| `send.reset` · `MX` · `feedback-smtp.sa-east-1.amazonses.com.` (Prioridade `10`) | Roteamento do Resend antigo (`reset.etedaf.com.br`) | **Não copiar.** Cadastrar o novo valor exibido pela nova conta do Resend. |
+| `send.reset` · `TXT` · `v=spf1 include:amazonses.com ~all` | SPF do Resend antigo | **Não copiar.** Cadastrar o novo valor exibido pela nova conta do Resend. |
+| `resend._domainkey.reset` · `TXT` · `p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADC...` | Chave DKIM do Resend antigo | **Não copiar** — a chave DKIM muda na nova conta. Cadastrar o valor novo gerado pelo Resend. |
+| `*` · `ALIAS` · `cname.vercel-dns-017.com.` | Roteamento curinga automático da Vercel | **Não recriar manualmente.** A Vercel gerencia sozinha. |
+| `(raiz)` · `ALIAS` · `7ccee17536d3e30a.vercel-dns-017.com` | Roteamento automático da raiz pela Vercel | **Não recriar manualmente.** A Vercel gerencia sozinha. |
+| `(raiz)` · `CAA` · `0 issue "pki.goog"` / `"sectigo.com"` / `"letsencrypt.org"` | Autoridades certificadoras autorizadas para emitir SSL | **Dispensa recriação manual.** Se vierem junto no *Transfer*, não atrapalham. |
+| *(Ausência de `MX` na raiz)* | Não há e-mail corporativo em `etedaf.com.br` | Ótima notícia: a transferência **não derruba** caixas de e-mail. |
+
+### 6.2 Passo a passo da transferência entre contas Vercel
+
+1. **Backup mínimo:** na **conta Vercel antiga**, em *Account/Team → Domains → `etedaf.com.br` → DNS Records*, copie apenas o **valor completo** do `TXT` `google-site-verification=...`. (Os demais registros não precisam ser anotados manualmente.)
+2. **Mover o domínio para a nova conta Vercel** (escolha uma opção):
+   * **Opção A — `Transfer` direto (mais simples e segura):** na conta Vercel antiga, vá em *Account/Team → Domains → `etedaf.com.br` → Settings → Transfer* e envie o domínio para a nova conta/time. Geralmente mantém a zona DNS e reduz o tempo fora do ar a quase zero.
+   * **Opção B — Remover da antiga e adicionar na nova:** se não houver opção de *Transfer* entre contas pessoais/times, remova `etedaf.com.br` e `www.etedaf.com.br` de *Project → Settings → Domains* e depois da aba *Account/Team → Domains* da conta antiga; em seguida, adicione `etedaf.com.br` na nova conta Vercel.
 3. **Vincular ao Projeto 1 (On Lab + portal `/`):**
-   * Na nova conta Vercel, em *Projeto 1 → Settings → Domains*, adicione `www.etedaf.com.br` (principal) e `etedaf.com.br` (redirect `308` para `www.etedaf.com.br`).
+   * Na nova conta Vercel, vá em **Projeto 1 (`etedaf-onlab`) → Settings → Domains → Add**.
+   * Adicione `www.etedaf.com.br` (principal) e `etedaf.com.br` (com redirect `308` para `www.etedaf.com.br`).
 4. **Conferir nameservers no Registro.br:** devem permanecer apontando para `ns1.vercel-dns.com` e `ns2.vercel-dns.com`.
-5. **Cadastrar registros do Resend (Fase 2)** no painel *Domains → `etedaf.com.br` → DNS Records* da **nova conta Vercel** (e aguardar *Verified* no Resend).
-6. **Validar HTTPS e rotas:**
+5. **Garantir o registro do Google (se usado):** na nova conta Vercel, em *Account/Team → Domains → `etedaf.com.br` → DNS Records*, confira se o `TXT` `google-site-verification=...` continua lá (se não veio, adicione novamente com o valor completo).
+6. **Como gerar o subdomínio `tag.etedaf.com.br`:**
+   * **Não** é necessário criar registro DNS na mão.
+   * Na nova conta Vercel, abra o **Projeto 2 (`tag-tecnologia-de-acesso-e-gestao`) → Settings → Domains → Add** e digite `tag.etedaf.com.br`.
+   * Como a zona `etedaf.com.br` já está na mesma conta Vercel, ela cria o registro DNS e emite o certificado SSL automaticamente.
+7. **Como funciona `reset.etedaf.com.br` (Resend):**
+   * `reset.etedaf.com.br` **não** é um site nem um domínio de projeto na Vercel — não deve ser adicionado em *Project → Settings → Domains*.
+   * Ele existe apenas como registros DNS para autenticação de envio de e-mails.
+   * Na **nova conta do Resend**, cadastre/transfira `reset.etedaf.com.br` e copie os registros novos exibidos (`MX` de `send.reset`, `TXT` SPF de `send.reset`, `TXT` DKIM de `resend._domainkey.reset` e eventual `DMARC` se o Resend indicar).
+   * Cadastre-os na **nova conta Vercel** em *Account/Team → Domains → `etedaf.com.br` → DNS Records* (remova antes os antigos da equipe anterior, se tiverem vindo pelo *Transfer*).
+   * Aguarde o status **Verified** no Resend e confirme se `RESEND_API_KEY` está preenchida no Render.
+8. **Validar HTTPS, rotas e e-mail:**
    * `https://www.etedaf.com.br` (portal)
    * `https://etedaf.com.br` (redireciona para `www`)
    * `https://www.etedaf.com.br/onlab/login`
    * `https://www.etedaf.com.br/onlab/privacidade` e `/onlab/exclusao` (links da Play Store)
+   * `https://tag.etedaf.com.br` (Projeto 2 — TAG)
    * Fluxo real de e-mail (*Esqueci minha senha* / aprovação de cadastro)
-7. **Limpeza de CORS no Render:** remova a URL temporária `https://<PROJETO>.vercel.app` de `ALLOWED_ORIGINS`, deixando apenas `https://etedaf.com.br,https://www.etedaf.com.br`.
+9. **Limpeza de CORS no Render:** remova a URL temporária `https://etedaf-onlab.vercel.app` de `ALLOWED_ORIGINS`, deixando apenas `https://etedaf.com.br,https://www.etedaf.com.br`.
 
 ---
 
@@ -310,3 +340,15 @@ Somente **depois** que Turso + Render + Resend + Vercel + `etedaf.com.br` estive
 4. Testar em emulador/aparelho real (confirmando abertura direta em `/onlab/home` se logado ou `/onlab/login`, **nunca** exibindo o portal `/`).
 5. Gerar o `.aab` assinado com a **mesma keystore** usada nas versões anteriores no Android Studio (detalhes em [`Reservas-ETEDAF-main/android-release.md`](Reservas-ETEDAF-main/android-release.md)).
 6. Publicar primeiro em **Teste interno** no Google Play Console e validar antes de promover para **Produção**.
+
+---
+
+## Melhorias Futuras (Backlog Pós-Migração)
+
+### Excluir / desativar professores cadastrados (`Gestão → Professores Cadastrados`)
+* **Contexto:** hoje a lista de professores aprovados não oferece botão para remover/desativar docentes que saíram da escola (evitando crescimento indefinido da lista ao longo dos anos).
+* **Diretrizes técnicas recomendadas:**
+  * Preferir **desativação lógica** (`active = 0` / *soft delete*) ou permitir exclusão física apenas quando não houver reservas vinculadas — preservando o histórico e respeitando as chaves estrangeiras `FOREIGN KEY (teacherId/teacher_id) REFERENCES users(id)` em `class_reservations` e `equipment_reservations`.
+  * Ao remover ou desativar um usuário, revogar imediatamente todos os seus `refresh_tokens` e impedir novos logins.
+  * Manter as travas de segurança existentes: bloqueio de auto-exclusão, proteção da administradora principal (`is_owner = 1`, **Savita Leal**) e mínimo de **2 administradores ativos** (`MIN_APPROVED_ADMINS = 2`).
+  * Criar uma rota dedicada (ex.: `DELETE /api/users/:id` ou `PATCH /api/users/:id/status`), **sem** reutilizar `DELETE /api/users/reject/:id` (pois essa rota dispara e-mail com mensagem de *"cadastro rejeitado"*).

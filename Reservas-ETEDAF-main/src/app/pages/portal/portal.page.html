@@ -1,67 +1,214 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-title>ETEDAF</ion-title>
-  </ion-toolbar>
+<ion-header class="hub-header">
+  <div class="hub-nav-inner">
+    <a
+      class="hub-brand"
+      href="#inicio"
+      (click)="scrollToSection('inicio', $event)"
+      aria-label="Início — ETE Deputado Afonso Ferraz"
+    >
+      <img src="assets/ete-logo.webp" alt="ETE - Escola Técnica Estadual Deputado Afonso Ferraz" />
+    </a>
+
+    <nav class="hub-nav" aria-label="Navegação principal">
+      @for (item of navItems; track item.id) {
+      <a
+        class="hub-nav-link"
+        [class.is-active]="activeSection === item.id"
+        [attr.href]="'#' + item.id"
+        [attr.aria-current]="activeSection === item.id ? 'true' : null"
+        (click)="scrollToSection(item.id, $event)"
+      >
+        {{ item.label }}
+      </a>
+      }
+    </nav>
+  </div>
 </ion-header>
 
-<ion-content>
-  <main class="page-shell portal-shell">
-    <section class="page-hero portal-hero">
-      <p class="eyebrow">Comunidade Escolar ETEDAF</p>
-      <h1>ETEDAF · Projetos Digitais</h1>
-      <p>
-        Espaço independente criado por integrantes da comunidade escolar para reunir e facilitar o
-        acesso às plataformas digitais utilizadas no dia a dia. Escolha abaixo o sistema que deseja
-        acessar.
-      </p>
-    </section>
+<ion-content class="hub-content">
+  <div class="hub-bg">
+    <main class="hub-main">
+      <section id="inicio" class="hub-hero" aria-labelledby="hub-title">
+        <div
+          class="carousel"
+          role="region"
+          aria-roledescription="carrossel"
+          aria-label="Fotos da escola"
+          (mouseenter)="pauseAutoSlide()"
+          (mouseleave)="resumeAutoSlide()"
+          (focusin)="pauseAutoSlide()"
+          (focusout)="resumeAutoSlide()"
+        >
+          <img
+            class="carousel-img"
+            [src]="slides[currentSlide].src"
+            [alt]="slides[currentSlide].alt"
+          />
 
-    <section class="portal-cards-grid" aria-label="Sistemas disponíveis">
-      <a class="portal-card surface-panel" [routerLink]="'/onlab/login'">
-        <div class="card-top">
-          <span class="card-badge">Salas e Equipamentos</span>
-          <ion-icon name="desktop-outline" aria-hidden="true"></ion-icon>
+          <button
+            type="button"
+            class="carousel-arrow is-prev"
+            (click)="prevSlide()"
+            aria-label="Foto anterior"
+          >
+            <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>
+          </button>
+
+          <button
+            type="button"
+            class="carousel-arrow is-next"
+            (click)="nextSlide()"
+            aria-label="Próxima foto"
+          >
+            <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+          </button>
+
+          <div class="carousel-dots" aria-label="Selecionar foto">
+            @for (slide of slides; track slide.src; let i = $index) {
+            <button
+              type="button"
+              class="carousel-dot"
+              [class.is-active]="currentSlide === i"
+              (click)="goToSlide(i)"
+              [attr.aria-label]="'Ir para foto ' + (i + 1)"
+              [attr.aria-pressed]="currentSlide === i"
+            ></button>
+            }
+          </div>
         </div>
-        <h2>On Lab</h2>
-        <p>Sistema de reserva de salas, laboratórios, projetores e caixas de som.</p>
-        <span class="card-action">
-          Acessar On Lab
-          <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
-        </span>
-      </a>
 
-      <a class="portal-card surface-panel portal-card-tag" [href]="tagUrl">
-        <div class="card-top">
-          <span class="card-badge card-badge-tag">Acesso Escolar</span>
-          <ion-icon name="school-outline" aria-hidden="true"></ion-icon>
+        <h1 id="hub-title" class="hub-title">HUB DE PROJETOS</h1>
+
+        <div class="hub-cards" aria-label="Sistemas disponíveis">
+          <a class="portal-card hub-card" [routerLink]="'/onlab/login'">
+            <div class="hub-card-brand">
+              <img class="hub-onlab-img" src="assets/onlab-horizontal.webp" alt="On Lab" />
+            </div>
+            <span class="hub-btn is-red">
+              Acessar On Lab
+              <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+            </span>
+          </a>
+
+          <a class="portal-card hub-card" [href]="tagUrl">
+            <div class="hub-card-brand hub-tag-brand">
+              <img class="hub-tag-img" src="assets/tag-logo.webp" alt="TAG" />
+              <span>Tecnologia de Acesso e Gestão</span>
+            </div>
+            <span class="hub-btn is-green">
+              Acessar TAG
+              <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+            </span>
+          </a>
         </div>
-        <h2>TAG</h2>
-        <p>Acesso ao sistema TAG utilizado pela comunidade escolar.</p>
-        <span class="card-action">
-          Acessar TAG
-          <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
-        </span>
-      </a>
-    </section>
+      </section>
 
-    <section class="surface-panel about-panel" aria-labelledby="sobre-etedaf-title">
-      <h2 id="sobre-etedaf-title">Sobre este espaço</h2>
-      <p>
-        Os projetos reunidos aqui foram desenvolvidos de forma independente por membros da
-        comunidade escolar para apoiar a organização pedagógica, o agendamento de espaços e
-        equipamentos e o acesso rápido às ferramentas do dia a dia.
-      </p>
-      <p class="portal-disclaimer">
-        Aviso: este portal e os aplicativos vinculados são iniciativas independentes criadas por
-        membros da comunidade escolar e não representam um site oficial ou institucional vinculado a
-        órgãos públicos.
-      </p>
-    </section>
+      <section id="nite2" class="hub-panel" aria-label="Sobre o NITE²">
+        <div class="hub-panel-side">
+          <img
+            class="hub-nite-img"
+            src="assets/nite2-logo.webp"
+            alt="NITE² — Núcleo de Inovação, Tecnologias Exponenciais e Empreendedorismo"
+          />
+        </div>
+        <div class="hub-panel-body">
+          <p>
+            O NITE² (Núcleo de Inovação, Tecnologias Exponenciais e Empreendedorismo) é uma
+            iniciativa independente, idealizada e coordenada pela professora Savita Sobral Leal e
+            estruturada com recursos próprios, sem apoio financeiro externo. Seu propósito é ampliar
+            a visão dos estudantes sobre o mercado de Design Gráfico além do digital, estimulando
+            projetos tecnológicos, criativos e empreendedores.
+          </p>
+          <p>
+            Em Inovação e Tecnologias Exponenciais, o núcleo abriga o projeto Manna BRAx (Edital nº
+            01/2025 do Manna Team) e supervisiona estagiários de GTI do IFSertãoPE – Campus
+            Floresta, que integram gestão de ativos, infraestrutura, sustentabilidade e prototipagem
+            em IoT para fortalecer a autonomia tecnológica da escola.
+          </p>
+          <p>
+            Em Empreendedorismo e Mercado Criativo, realizou, entre novembro e dezembro de 2026,
+            palestras com Luciana Ribeiro (designer gráfica) e Giselle Rosa (artista visual), além
+            de duas oficinas: Lettering (Giselle Rosa) e Xilogravura (Leonardo Leal, xilogravurista,
+            poeta e arqueólogo). Dessa atuação nasceram duas coleções autorais, destinadas a feiras
+            e mostras de arte: a FILOBAG, composta por ecobags com frases filosóficas, e a série de
+            quadros “Floresta: arquitetura e natureza no sertão”.
+          </p>
+        </div>
+      </section>
 
-    <footer class="portal-footer">
-      <a [routerLink]="'/onlab/privacidade'">Política de Privacidade</a>
-      <span aria-hidden="true">·</span>
-      <a [routerLink]="'/onlab/exclusao'">Exclusão de Conta</a>
+      <section id="estagiarios" class="hub-panel" aria-labelledby="estagiarios-title">
+        <div class="hub-panel-side">
+          <h2 id="estagiarios-title">Estagiários</h2>
+        </div>
+        <div class="hub-panel-body">
+          <p>
+            Desde setembro de 2026, o NITE² conta com 4 estagiários do curso de graduação em Gestão
+            da Tecnologia da Informação (GTI) do IFSertãoPE – Campus Floresta, sob a supervisão da
+            professora Savita Sobral Leal. As atividades concentram-se em gestão de TI, tecnologias
+            exponenciais, inovação e cultura maker, articulando demandas reais da escola à prática
+            profissional.
+          </p>
+          <p>
+            O grupo recuperou 3 computadores para uso, preparados para aplicações como IDE Arduino e
+            Inkscape. Os demais equipamentos foram reaproveitados na montagem de kits didáticos de
+            hardware, de uma fonte de bancada com fonte ATX e de um servidor local para
+            compartilhamento de materiais pedagógicos. Também desenvolveu o TAG (Tecnologia de
+            Acesso e Gestão), sistema com ESP32 e RFID/NFC para controle de entrada e saída de
+            estudantes autorizados a almoçar em casa.
+          </p>
+          <p>
+            As iniciativas integram gestão de ativos, infraestrutura, sustentabilidade e
+            prototipagem em IoT, fortalecendo a autonomia tecnológica e a cultura de inovação da
+            escola e consolidando, na prática, competências técnicas e gerenciais da formação em
+            GTI.
+          </p>
+          <p>
+            Agradecimentos: Aos estagiários Giedson Gabriel, André, Álvaro e Valter, pelo empenho,
+            dedicação e contribuição essencial para o fortalecimento do NITE².
+          </p>
+        </div>
+      </section>
+
+      <section id="sobre" class="hub-panel" aria-labelledby="sobre-title">
+        <div class="hub-panel-side">
+          <h2 id="sobre-title">Sobre</h2>
+        </div>
+        <div class="hub-panel-body">
+          <p>
+            O site etedaf.com.br é uma iniciativa independente, não constituindo um canal oficial de
+            comunicação ou representação institucional da Escola Técnica Estadual Deputado Afonso
+            Ferraz (ETEDAF).
+          </p>
+          <p>
+            Seu conteúdo é desenvolvido e mantido pelo NITE² (Núcleo de Inovação, Tecnologias
+            Exponenciais e Empreendedorismo), de forma independente e sem vínculo administrativo ou
+            financeiro com a gestão institucional. Os projetos, ferramentas e materiais
+            disponibilizados têm como finalidade apoiar a comunidade escolar na organização
+            pedagógica, ampliar as possibilidades de ensino e aprendizagem e incentivar a inovação
+            por meio do desenvolvimento de projetos tecnológicos, criativos e empreendedores.
+          </p>
+          <p>
+            O site funciona, portanto, como um espaço de compartilhamento, experimentação e
+            divulgação das iniciativas desenvolvidas pelo NITE², em colaboração com a comunidade
+            escolar, valorizando a produção de conhecimentos, a criatividade e o uso de tecnologias
+            na educação.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="hub-footer">
+      <div class="hub-footer-top">
+        <img
+          src="assets/ete-logo.webp"
+          alt="ETE - Escola Técnica Estadual Deputado Afonso Ferraz"
+        />
+        <p>
+          Site independente e não institucional, mantido pelo NITE², com ferramentas e projetos para
+          apoiar a comunidade escolar e estimular a inovação na educação.
+        </p>
+      </div>
+      <p class="hub-copy">© 2026 NITE² - Escola Técnica Estadual Deputado Afonso Ferraz</p>
     </footer>
-  </main>
+  </div>
 </ion-content>

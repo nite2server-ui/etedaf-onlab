@@ -8,8 +8,8 @@ test.describe('Public portal, /onlab routes, legacy redirects & Accessibility (a
     await page.goto('/');
     await expect(page).toHaveURL(/\/$/);
 
-    const onLabLink = page.getByRole('link', { name: /on lab/i });
-    const tagLink = page.getByRole('link', { name: /tag/i });
+    const onLabLink = page.getByRole('link', { name: /acessar on lab/i });
+    const tagLink = page.getByRole('link', { name: /acessar tag/i });
     await expect(onLabLink).toBeVisible();
     await expect(tagLink).toBeVisible();
     await expect(tagLink).toHaveAttribute('href', 'https://tag.etedaf.com.br');

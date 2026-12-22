@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
+
+export interface PortalSlide {
+  src: string;
+  alt: string;
+}
+
+export type PortalSectionId = 'inicio' | 'nite2' | 'estagiarios' | 'sobre';
 
 @Component({
   selector: 'app-portal',
@@ -7,6 +14,84 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class PortalPage {
+export class PortalPage implements OnInit, OnDestroy {
   readonly tagUrl = 'https://tag.etedaf.com.br';
+  readonly navItems: ReadonlyArray<{ id: PortalSectionId; label: string }> = [
+    { id: 'inicio', label: 'Início' },
+    { id: 'nite2', label: 'NITE²' },
+    { id: 'estagiarios', label: 'Estagiários' },
+    { id: 'sobre', label: 'Sobre' },
+  ];
+  readonly slides: ReadonlyArray<PortalSlide> = [
+    {
+      src: 'assets/escola-foto-1.webp',
+      alt: 'Vista da Escola Técnica Estadual Deputado Afonso Ferraz',
+    },
+    {
+      src: 'assets/escola-foto-2.webp',
+      alt: 'Espaço interno e fachada da ETE Deputado Afonso Ferraz',
+    },
+    {
+      src: 'assets/escola-foto-3.webp',
+      alt: 'Entrada principal da ETE Deputado Afonso Ferraz',
+    },
+  ];
+
+  activeSection: PortalSectionId = 'inicio';
+  currentSlide = 0;
+  private isPaused = false;
+  private slideTimer: ReturnType<typeof setInterval> | null = null;
+
+  ngOnInit(): void {
+    this.startAutoSlide();
+  }
+
+  ngOnDestroy(): void {
+    this.stopAutoSlide();
+  }
+
+  nextSlide(): void {
+    this.currentSlide = (this.currentSlide + 1) % this.slides.length;
+  }
+
+  prevSlide(): void {
+    this.currentSlide = (this.currentSlide - 1 + this.slides.length) % this.slides.length;
+  }
+
+  goToSlide(index: number): void {
+    if (index >= 0 && index < this.slides.length) {
+      this.currentSlide = index;
+    }
+  }
+
+  pauseAutoSlide(): void {
+    this.isPaused = true;
+  }
+
+  resumeAutoSlide(): void {
+    this.isPaused = false;
+  }
+
+  scrollToSection(sectionId: PortalSectionId, event?: Event): void {
+    event?.preventDefault();
+    this.activeSection = sectionId;
+    const target = document.getElementById(sectionId);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  private startAutoSlide(): void {
+    this.stopAutoSlide();
+    this.slideTimer = setInterval(() => {
+      if (!this.isPaused) {
+        this.nextSlide();
+      }
+    }, 5000);
+  }
+
+  private stopAutoSlide(): void {
+    if (this.slideTimer !== null) {
+      clearInterval(this.slideTimer);
+      this.slideTimer = null;
+    }
+  }
 }
