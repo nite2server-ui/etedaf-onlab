@@ -17,7 +17,7 @@ if (environment.sentryDsn) {
       }),
     ],
     tracesSampleRate: environment.sentryTracesSampleRate,
-    tracePropagationTargets: ['localhost', /^https:\/\/reservas-etedaf-api\.onrender\.com\/api/],
+    tracePropagationTargets: ['localhost', /^https:\/\/etedaf-onlab\.onrender\.com\/api/],
     replaysSessionSampleRate: environment.production ? 0.1 : 0.0,
     replaysOnErrorSampleRate: 1.0,
   });

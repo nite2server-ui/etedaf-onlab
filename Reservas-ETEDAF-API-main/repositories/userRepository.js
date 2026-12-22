@@ -2,7 +2,7 @@ const db = require('../config/dbTurso');
 
 async function findByEmail(email) {
   const result = await db.execute({
-    sql: 'SELECT id, name, email, password, role, approved FROM users WHERE email = ?',
+    sql: 'SELECT id, name, email, password, role, approved, is_owner FROM users WHERE email = ?',
     args: [email],
   });
   return result.rows[0] || null;
@@ -10,7 +10,7 @@ async function findByEmail(email) {
 
 async function findById(id) {
   const result = await db.execute({
-    sql: 'SELECT id, name, email, password, role, approved FROM users WHERE id = ?',
+    sql: 'SELECT id, name, email, password, role, approved, is_owner FROM users WHERE id = ?',
     args: [id],
   });
   return result.rows[0] || null;
@@ -40,7 +40,7 @@ async function updateApprovalAndRole(userId, approved, role) {
 async function findPending() {
   const result = await db.execute({
     sql: `
-      SELECT id, name, email, role, approved
+      SELECT id, name, email, role, approved, is_owner
       FROM users
       WHERE approved = 0
       ORDER BY name ASC
@@ -53,7 +53,7 @@ async function findPending() {
 async function findApproved() {
   const result = await db.execute({
     sql: `
-      SELECT id, name, email, role, approved
+      SELECT id, name, email, role, approved, is_owner
       FROM users
       WHERE approved = 1
       ORDER BY name ASC

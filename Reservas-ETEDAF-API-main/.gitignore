@@ -1,5 +1,7 @@
-# Ignorar o arquivo de variáveis de ambiente (NUNCA envie isso para o GitHub!)
+# Ignorar arquivos de variáveis de ambiente (NUNCA envie isso para o GitHub!)
 .env
+.env.*
+!.env.example
 
 # Ignorar dependências do Node.js (serão instaladas automaticamente com npm install)
 node_modules/

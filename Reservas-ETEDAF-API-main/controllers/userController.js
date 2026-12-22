@@ -56,6 +56,13 @@ exports.rejectUser = async (req, res) => {
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
 
+    if (Number(user.is_owner || 0) === 1) {
+      return res.status(403).json({
+        error: 'Não é possível excluir a administradora principal do sistema.',
+        message: 'Não é possível excluir a administradora principal do sistema.',
+      });
+    }
+
     if (user.approved === 1 && user.role === 'admin') {
       const adminCount = await userRepository.countApprovedAdmins();
       if (adminCount <= MIN_APPROVED_ADMINS) {
@@ -114,6 +121,13 @@ exports.changeUserRole = async (req, res) => {
       return res
         .status(404)
         .json({ error: 'Usuário não encontrado', message: 'Usuário não encontrado' });
+    }
+
+    if (Number(targetUser.is_owner || 0) === 1 && role !== 'admin') {
+      return res.status(403).json({
+        error: 'Não é possível remover o papel de administrador da administradora principal.',
+        message: 'Não é possível remover o papel de administrador da administradora principal.',
+      });
     }
 
     if (targetUser.role === 'admin' && targetUser.approved === 1 && role !== 'admin') {

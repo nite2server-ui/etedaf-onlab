@@ -9,6 +9,7 @@ function toSafeUser(user) {
     email: user.email,
     role: user.role,
     approved: user.approved,
+    isOwner: Number(user.is_owner || 0) === 1,
   };
 }
 

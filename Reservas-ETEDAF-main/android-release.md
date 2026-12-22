@@ -7,7 +7,7 @@ Este arquivo resume o processo recomendado para gerar, validar e publicar a prox
 - `versionCode`: `8`
 - `versionName`: `2.3`
 - `applicationId`: `br.com.etedaf.reservas`
-- ambiente de producao do app: `https://reservas-etedaf-api.onrender.com/api`
+- ambiente de producao do app: `https://etedaf-onlab.onrender.com/api`
 - origem WebView em producao: `https://localhost`
 
 ## O que ja foi preparado no projeto

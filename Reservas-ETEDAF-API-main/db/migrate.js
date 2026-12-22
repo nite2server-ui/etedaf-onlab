@@ -28,6 +28,7 @@ async function migrate() {
     await db.execute(statement);
   }
 
+  await ensureColumn('users', 'is_owner', 'INTEGER NOT NULL DEFAULT 0');
   await ensureColumn('classes', 'active', 'INTEGER NOT NULL DEFAULT 1');
   await ensureColumn('classes', 'description', 'TEXT');
   await ensureColumn('class_reservations', 'updated_at', 'TEXT');

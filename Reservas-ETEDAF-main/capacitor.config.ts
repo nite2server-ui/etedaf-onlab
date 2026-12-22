@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
   appName: 'On Lab',
   webDir: 'www',
   server: {
-    allowNavigation: ['reservas-etedaf-api.onrender.com'],
+    allowNavigation: ['etedaf-onlab.onrender.com'],
     // Production should stay on https://localhost so secure auth cookies work
     // reliably on device. Local emulator builds can opt into http explicitly
     // by setting CAPACITOR_ANDROID_SCHEME=http before syncing Android.

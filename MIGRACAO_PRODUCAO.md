@@ -47,6 +47,35 @@ git remote -v
 git push -u oficial main
 ```
 
+> **Erro de permissão com duas contas GitHub (`Permission to ... denied to <outra-conta>`):**
+> Isso acontece porque o Git/GitHub CLI ainda está autenticado na conta de testes (`daaccogito-crypto`). Para autenticar e enviar como a conta oficial (`nite2server-ui`):
+>
+> **Opção A — GitHub CLI (`gh`) (mais simples):**
+> ```bash
+> # 1. Faça login na nova conta oficial (sem remover a antiga)
+> gh auth login
+>
+> # 2. Alterne para a conta oficial e sincronize com o Git
+> gh auth switch --user nite2server-ui
+> gh auth setup-git
+>
+> # 3. Envie o repositório para o remote oficial
+> git push -u oficial main
+>
+> # (Opcional) Depois, para voltar à conta de testes:
+> gh auth switch --user daaccogito-crypto
+> ```
+>
+> **Opção B — Chave SSH dedicada para a conta oficial (sem ficar trocando login):**
+> Crie uma chave `~/.ssh/id_ed25519_oficial`, cadastre a chave pública em *GitHub (conta oficial) → Settings → SSH and GPG keys*, adicione um alias `Host github-oficial` em `~/.ssh/config` apontando para essa chave e troque a URL do remote:
+> ```bash
+> git remote set-url oficial git@github-oficial:nite2server-ui/etedaf-onlab.git
+> git push -u oficial main
+> ```
+>
+> **Opção C — Token (PAT) direto no push:**
+> Gere um *Personal Access Token* (classic, escopo `repo`) na conta `nite2server-ui` e remova momentaneamente a credencial automática ou informe o usuário `nite2server-ui` e o token no lugar da senha.
+
 3. **Como manter atualizado no dia a dia:**
    * **Fluxo staging → produção (2 remotes):** teste novidades na conta de testes (`git push origin main`). Quando estiver validado e aprovado, atualize a conta oficial com:
      ```bash
@@ -57,7 +86,9 @@ git push -u oficial main
 
 ---
 
-## Fase 1 — Banco Turso Oficial e Migração Segura da Tabela `users`
+## Fase 1 — Banco Turso Oficial e Migração Segura da Tabela `users` *(CONCLUÍDA)*
+
+> **Status:** concluída no banco oficial `etedaf-reservas-prod-nite2server-ui` (`aws-sa-east-1`, São Paulo): `db:migrate` aplicado (10 tabelas + índices, incluindo `users.is_owner`), 54 usuários migrados do banco antigo (somente leitura na origem, hashes `bcrypt` preservados, `refresh_tokens` não migrada), **Savita Leal (`id = 4`)** marcada como administradora principal (`is_owner = 1`), 6 salas ativas e 7 equipamentos (`P1`–`P4`, `C1`–`C3`) populados. Os comandos abaixo ficam mantidos apenas como referência/documentação.
 
 ### 1.1 Criar o banco na conta oficial do Turso
 1. Crie a conta oficial no [Turso](https://turso.tech/) com o e-mail do cliente.
@@ -169,7 +200,9 @@ const { createClient } = require('@libsql/client');
 
 ---
 
-## Fase 3 — Backend / API no Render (Conta Oficial)
+## Fase 3 — Backend / API no Render (Conta Oficial) *(CONCLUÍDA)*
+
+> **Status:** serviço oficial no ar em **`https://etedaf-onlab.onrender.com`** (`/health` 200 OK, CORS validado para `etedaf-onlab.vercel.app`, `www.etedaf.com.br` e `etedaf.com.br`, conexão com Turso de produção confirmada). Os passos abaixo ficam como referência.
 
 1. Crie um **Web Service** na nova conta do [Render](https://render.com/) conectado ao repositório oficial no GitHub:
    * **Root Directory:** `Reservas-ETEDAF-API-main`
@@ -206,13 +239,14 @@ const { createClient } = require('@libsql/client');
 
 ---
 
-## Fase 4 — Atualizar a URL da Nova API no Frontend
+## Fase 4 — Atualizar a URL da Nova API no Frontend *(CONCLUÍDA)*
 
-Se a URL da API no novo Render for diferente de `reservas-etedaf-api.onrender.com`, atualize os **3 arquivos obrigatórios** antes do deploy na Vercel:
+A URL oficial **`https://etedaf-onlab.onrender.com`** foi configurada nos **4 arquivos** do frontend:
 
-1. [`Reservas-ETEDAF-main/src/environments/environment.prod.ts`](Reservas-ETEDAF-main/src/environments/environment.prod.ts) — atualizar `apiUrl` (e `sentryDsn` quando houver projeto Sentry oficial).
-2. [`Reservas-ETEDAF-main/src/index.html`](Reservas-ETEDAF-main/src/index.html) — atualizar `connect-src` na CSP, `preconnect` e `dns-prefetch`.
-3. [`Reservas-ETEDAF-main/capacitor.config.ts`](Reservas-ETEDAF-main/capacitor.config.ts) — atualizar `server.allowNavigation`.
+1. [`Reservas-ETEDAF-main/src/environments/environment.prod.ts`](Reservas-ETEDAF-main/src/environments/environment.prod.ts) — `apiUrl` (e `sentryDsn` oficial de `etedaf-onlab-web`).
+2. [`Reservas-ETEDAF-main/src/index.html`](Reservas-ETEDAF-main/src/index.html) — `connect-src` na CSP, `preconnect` e `dns-prefetch`.
+3. [`Reservas-ETEDAF-main/src/main.ts`](Reservas-ETEDAF-main/src/main.ts) — `tracePropagationTargets` do Sentry.
+4. [`Reservas-ETEDAF-main/capacitor.config.ts`](Reservas-ETEDAF-main/capacitor.config.ts) — `server.allowNavigation`.
 
 > **Dica de engenharia (opcional):** se configurar um subdomínio próprio **`api.etedaf.com.br`** no DNS da Vercel apontando (CNAME) para o Render, migrations futuras de provedor ou conta da API exigem apenas trocar o DNS, sem recompilar o site ou o app Android.
 

@@ -45,6 +45,7 @@ function createDbMock() {
         password: bcrypt.hashSync('AdminPass123', 10),
         role: 'admin',
         approved: 1,
+        is_owner: 1,
       },
       {
         id: 2,
@@ -53,6 +54,7 @@ function createDbMock() {
         password: bcrypt.hashSync('TeacherPass123', 10),
         role: 'teacher',
         approved: 1,
+        is_owner: 0,
       },
       {
         id: 3,
@@ -61,6 +63,7 @@ function createDbMock() {
         password: bcrypt.hashSync('AdminPass123', 10),
         role: 'admin',
         approved: 1,
+        is_owner: 0,
       },
     ],
     refreshTokens: [],
@@ -114,13 +117,17 @@ function createDbMock() {
     const normalized = sql.replace(/\s+/g, ' ').trim();
 
     if (
-      normalized === 'SELECT id, name, email, password, role, approved FROM users WHERE email = ?'
+      normalized ===
+      'SELECT id, name, email, password, role, approved, is_owner FROM users WHERE email = ?'
     ) {
       const user = state.users.find((item) => item.email === args[0]);
       return result(user ? [user] : []);
     }
 
-    if (normalized === 'SELECT id, name, email, password, role, approved FROM users WHERE id = ?') {
+    if (
+      normalized ===
+      'SELECT id, name, email, password, role, approved, is_owner FROM users WHERE id = ?'
+    ) {
       const user = state.users.find((item) => item.id === Number(args[0]));
       return result(user ? [user] : []);
     }
@@ -141,6 +148,7 @@ function createDbMock() {
         password: args[2],
         role: args[3],
         approved: args[4],
+        is_owner: 0,
       };
       state.users.push(user);
       return result([], 1);
@@ -198,7 +206,7 @@ function createDbMock() {
       const rows = state.users
         .filter((item) => item.approved === 0)
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((item) => projectUser(item, ['id', 'name', 'email', 'role', 'approved']));
+        .map((item) => projectUser(item, ['id', 'name', 'email', 'role', 'approved', 'is_owner']));
       return result(rows);
     }
 
@@ -227,7 +235,7 @@ function createDbMock() {
       const rows = state.users
         .filter((item) => item.approved === 1)
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((item) => projectUser(item, ['id', 'name', 'email', 'role', 'approved']));
+        .map((item) => projectUser(item, ['id', 'name', 'email', 'role', 'approved', 'is_owner']));
       return result(rows);
     }
 
@@ -1411,4 +1419,56 @@ test('equipment reservations support single/combined items, distinct concurrent 
     },
   });
   assert.equal(response.status, 201);
+});
+
+test('primary owner admin cannot be demoted or deleted by another admin', async (t) => {
+  const dbMock = createDbMock();
+  // Add a 3rd approved admin so the MIN_APPROVED_ADMINS=2 rule does not mask the owner guard
+  dbMock.state.users.push({
+    id: dbMock.state.nextUserId++,
+    name: 'Third Admin',
+    email: 'admin3@example.com',
+    password: bcrypt.hashSync('AdminPass123', 10),
+    role: 'admin',
+    approved: 1,
+    is_owner: 0,
+  });
+  db.execute = dbMock.execute;
+  db.transaction = dbMock.transaction;
+  const server = app.listen(0);
+  t.after(() => {
+    server.close();
+    db.execute = originalExecute;
+    db.transaction = originalTransaction;
+  });
+
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const otherAdmin = createCookieClient(baseUrl);
+
+  let response = await otherAdmin.request('/api/auth/login', {
+    method: 'POST',
+    json: { email: 'admin2@example.com', password: 'AdminPass123' },
+  });
+  assert.equal(response.status, 200);
+
+  // Attempting to demote owner (id=1) must fail with 403
+  response = await otherAdmin.request('/api/users/change-role/1', {
+    method: 'PUT',
+    json: { role: 'teacher' },
+  });
+  assert.equal(response.status, 403);
+
+  // Attempting to delete owner (id=1) must fail with 403
+  response = await otherAdmin.request('/api/users/reject/1', {
+    method: 'DELETE',
+  });
+  assert.equal(response.status, 403);
+
+  // Approved list exposes isOwner flag accurately
+  response = await otherAdmin.request('/api/users/approved');
+  assert.equal(response.status, 200);
+  const ownerRow = response.body.find((u) => u.id === 1);
+  const otherAdminRow = response.body.find((u) => u.id === 3);
+  assert.equal(ownerRow.isOwner, true);
+  assert.equal(otherAdminRow.isOwner, false);
 });

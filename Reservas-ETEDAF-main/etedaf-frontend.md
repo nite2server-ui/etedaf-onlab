@@ -81,7 +81,7 @@ Oferecer uma interface acessível, responsiva e fiel à estética retrô da inst
 ## Ambientes
 
 - `environment.ts`: `apiUrl: '/api'` (proxy local em `proxy.conf.json` → `http://localhost:5000`)
-- `environment.prod.ts`: `apiUrl: 'https://reservas-etedaf-api.onrender.com/api'`
+- `environment.prod.ts`: `apiUrl: 'https://etedaf-onlab.onrender.com/api'`
 
 ## Estratégia de testes
 

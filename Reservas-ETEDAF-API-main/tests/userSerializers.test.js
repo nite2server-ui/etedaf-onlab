@@ -19,6 +19,28 @@ test('toSafeUser removes password-like data', () => {
     email: 'prof@example.com',
     role: 'teacher',
     approved: 1,
+    isOwner: false,
+  });
+});
+
+test('toSafeUser exposes isOwner true for primary admin', () => {
+  const safeUser = toSafeUser({
+    id: 4,
+    name: 'Savita Leal',
+    email: 'savita@example.com',
+    password: 'hashed-password',
+    role: 'admin',
+    approved: 1,
+    is_owner: 1,
+  });
+
+  assert.deepEqual(safeUser, {
+    id: 4,
+    name: 'Savita Leal',
+    email: 'savita@example.com',
+    role: 'admin',
+    approved: 1,
+    isOwner: true,
   });
 });
 

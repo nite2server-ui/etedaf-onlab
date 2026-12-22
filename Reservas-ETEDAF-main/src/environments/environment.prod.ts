@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://reservas-etedaf-api.onrender.com/api',
+  apiUrl: 'https://etedaf-onlab.onrender.com/api',
   sentryDsn:
-    'https://a2614fa65665200854c83f069cf11128@o4512613291982848.ingest.de.sentry.io/4512613316034640',
+    'https://17783e93da2f257bf2cd301e4cfb64c8@o4512643178627072.ingest.de.sentry.io/4512643618373712',
   sentryTracesSampleRate: 0.1,
 };

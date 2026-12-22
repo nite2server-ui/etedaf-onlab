@@ -56,6 +56,10 @@ export class ProfessoresCadastradosPage implements OnInit {
   }
 
   async changeRole(user: UserSummary) {
+    if (user.isOwner) {
+      return;
+    }
+
     const newRole = user.role === 'teacher' ? 'admin' : 'teacher';
     const confirmed = await this.notificationService.confirm({
       header: 'Alterar perfil',

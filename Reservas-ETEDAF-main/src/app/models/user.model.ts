@@ -6,6 +6,7 @@ export interface UserSummary {
   email: string;
   role: UserRole;
   approved: number;
+  isOwner?: boolean;
 }
 
 export interface PublicTeacher {

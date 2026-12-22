@@ -37,7 +37,7 @@ Ao executar qualquer tarefa:
 * Nunca retorne `password` ou campos sensíveis em respostas da API; utilize os serializadores seguros do backend.
 * Não armazene `access_token` ou `refresh_token` em `localStorage` ou `sessionStorage` no frontend; preserve o modelo de sessão baseado em cookies `httpOnly` com `withCredentials: true`.
 * Toda rota administrativa deve exigir autenticação (`authenticate`) e verificação de papel (`adminOnly`) no backend, e proteção equivalente (`AuthGuard` + `AdminGuard`) no frontend.
-* Nunca permita que um administrador altere o próprio papel nem que o número de administradores aprovados fique abaixo de **2**.
+* Nunca permita que um administrador altere o próprio papel, que o número de administradores aprovados fique abaixo de **2**, nem que a **administradora principal (`is_owner = 1`)** tenha seu papel de admin removido ou seja excluída por qualquer outro administrador (bloqueio `403` no backend e botão desabilitado na UI).
 * Operações de criação e edição de reservas de salas e equipamentos devem validar conflitos de horário no backend (em transação atômica via `reservation_slots` / `equipment_reservation_slots`); edição e exclusão devem validar que o solicitante é o dono do recurso ou administrador.
 * Em reservas de equipamentos, permita reservar apenas projetor, apenas caixa de som ou ambos (nunca nenhum item), bloqueie equipamentos em manutenção (`active !== 1`) e valide o tipo correto (`projector` vs. `speaker`).
 * Valide payloads de entrada com schemas Zod e sanitize/escape dados de usuário antes de interpolá-los em templates HTML (como e-mails transacionais).
@@ -107,5 +107,6 @@ O schema evolutivo (`db/schema.sql`) e o script idempotente (`db/migrate.js`) j�
 * **Índices de performance:** `idx_reservations_class_date`, `idx_reservations_teacher`, `idx_refresh_tokens_token`, `idx_refresh_tokens_expires`, `idx_users_email` (UNIQUE) e `idx_reservation_slots_res`.
 * **Status/Manutenção de salas em `classes`:** colunas `active INTEGER NOT NULL DEFAULT 1` e `description TEXT`.
 * **Trilha de auditoria em reservas:** colunas `updated_at`, `updated_by` em `class_reservations` e tabela `reservation_cancellations`.
+* **Proteção de administradora principal (`users.is_owner`):** coluna `is_owner INTEGER NOT NULL DEFAULT 0` em `users` (`1` para a administradora principal; impede rebaixamento ou exclusão por outros admins).
 * **Reserva de equipamentos (projetores e caixas de som):** tabelas `equipments`, `equipment_reservations` (com `CHECK (projector_id IS NOT NULL OR speaker_id IS NOT NULL)`), `equipment_reservation_slots` (`UNIQUE(equipment_id, date, slot)` para controle atômico de conflitos), `equipment_reservation_cancellations` e índices `idx_equipments_type_active`, `idx_eq_reservations_date`, `idx_eq_reservations_teacher`, `idx_eq_reservation_slots_res` e `idx_eq_reservation_slots_eq_date`. Seed inicial idempotente com `P1`–`P4` e `C1`–`C3` em `db/seed.js`.
 * **Atenção para produção:** ao aplicar estas alterações no banco Turso de produção, execute `npm --prefix Reservas-ETEDAF-API-main run db:migrate` em janela de manutenção com backup prévio e confirmação humana explícita.
