@@ -1472,3 +1472,32 @@ test('primary owner admin cannot be demoted or deleted by another admin', async 
   assert.equal(ownerRow.isOwner, true);
   assert.equal(otherAdminRow.isOwner, false);
 });
+
+test('CORS preflight allows Sentry tracing and session retry headers', async (t) => {
+  const server = app.listen(0);
+  t.after(() => {
+    server.close();
+  });
+
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const response = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'http://localhost:4200',
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'content-type,sentry-trace,baggage,x-session-retry',
+    },
+  });
+
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('access-control-allow-origin'), 'http://localhost:4200');
+  assert.equal(response.headers.get('access-control-allow-credentials'), 'true');
+  const allowHeaders = (response.headers.get('access-control-allow-headers') || '')
+    .split(',')
+    .map((header) => header.trim().toLowerCase());
+  assert.ok(allowHeaders.includes('content-type'));
+  assert.ok(allowHeaders.includes('authorization'));
+  assert.ok(allowHeaders.includes('x-session-retry'));
+  assert.ok(allowHeaders.includes('sentry-trace'));
+  assert.ok(allowHeaders.includes('baggage'));
+});

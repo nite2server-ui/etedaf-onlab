@@ -127,3 +127,20 @@ Ele existe para dar contexto completo a futuras IAs e desenvolvedores sem poluir
 * **Banco de PRODUÇÃO:**
   * **Ainda não migrado por segurança.** Antes de executar `npm --prefix Reservas-ETEDAF-API-main run db:migrate` em produção, realizar **backup prévio**, janela de manutenção e obter **aprovação humana explícita**.
   * *Nenhum segredo, senha, token ou DSN deve ser registrado neste arquivo.*
+
+---
+
+## 8. Liberação de headers do Sentry e `X-Session-Retry` no CORS da API
+
+* **Arquivos alterados:**
+  * `Reservas-ETEDAF-API-main/server.js`
+  * `Reservas-ETEDAF-API-main/tests/integration.app.test.js`
+* **Como estava antes:**
+  * A configuração de CORS em `server.js` permitia apenas `allowedHeaders: ['Content-Type', 'Authorization']`.
+* **Qual era o perigo:**
+  * O frontend injeta `sentry-trace` e `baggage` via `tracePropagationTargets` do Sentry (`src/main.ts`) e envia `X-Session-Retry` no retry de sessão do `AuthInterceptor`.
+  * Em chamadas cross-origin (`https://etedaf-onlab.vercel.app` / `https://etedaf.com.br` → `https://etedaf-onlab.onrender.com`), o navegador bloqueava o preflight `OPTIONS` antes do `POST /api/auth/login` chegar à API, devolvendo `status = 0` e exibindo `"Sem conexão com o servidor. Tente novamente mais tarde."`.
+* **Solução adotada:**
+  * Adicionados `'X-Session-Retry'`, `'sentry-trace'` e `'baggage'` à lista `allowedHeaders` do middleware `cors()` em `server.js`.
+  * Adicionado teste de regressão em `tests/integration.app.test.js` validando o preflight `OPTIONS /api/auth/login` com esses headers.
+* **Não reverta:** manter `X-Session-Retry`, `sentry-trace` e `baggage` sempre liberados em `allowedHeaders`.
