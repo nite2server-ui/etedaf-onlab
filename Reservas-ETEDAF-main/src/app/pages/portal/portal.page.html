@@ -1,4 +1,9 @@
-<ion-header class="hub-header">
+<ion-header
+  class="hub-header"
+  [class.is-dark]="isDarkMode"
+  [class.fs-lg]="fontScale === 1"
+  [class.fs-xl]="fontScale === 2"
+>
   <div class="hub-nav-inner">
     <a
       class="hub-brand"
@@ -22,11 +27,52 @@
       </a>
       }
     </nav>
+
+    <div class="hub-actions" aria-label="Acessibilidade e aparência">
+      <button
+        type="button"
+        class="hub-tool"
+        (click)="decreaseFontSize()"
+        [disabled]="fontScale === 0"
+        aria-label="Diminuir tamanho da fonte"
+        title="Diminuir fonte"
+      >
+        A−
+      </button>
+      <button
+        type="button"
+        class="hub-tool"
+        (click)="increaseFontSize()"
+        [disabled]="fontScale === 2"
+        aria-label="Aumentar tamanho da fonte"
+        title="Aumentar fonte"
+      >
+        A+
+      </button>
+      <button
+        type="button"
+        class="hub-tool"
+        (click)="toggleDarkMode()"
+        [attr.aria-pressed]="isDarkMode"
+        [attr.aria-label]="isDarkMode ? 'Ativar modo claro' : 'Ativar modo escuro'"
+        [title]="isDarkMode ? 'Modo claro' : 'Modo escuro'"
+      >
+        <ion-icon
+          [name]="isDarkMode ? 'sunny-outline' : 'moon-outline'"
+          aria-hidden="true"
+        ></ion-icon>
+      </button>
+    </div>
   </div>
 </ion-header>
 
 <ion-content class="hub-content">
-  <div class="hub-bg">
+  <div
+    class="hub-bg"
+    [class.is-dark]="isDarkMode"
+    [class.fs-lg]="fontScale === 1"
+    [class.fs-xl]="fontScale === 2"
+  >
     <main class="hub-main">
       <section id="inicio" class="hub-hero" aria-labelledby="hub-title">
         <div

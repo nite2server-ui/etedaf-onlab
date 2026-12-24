@@ -9,6 +9,7 @@ describe('PortalPage', () => {
   let fixture: ComponentFixture<PortalPage>;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       declarations: [PortalPage],
       imports: [IonicModule.forRoot(), RouterTestingModule],
@@ -22,6 +23,7 @@ describe('PortalPage', () => {
 
   afterEach(() => {
     component.ngOnDestroy();
+    localStorage.clear();
   });
 
   it('should create and expose both school portal links', () => {
@@ -53,5 +55,25 @@ describe('PortalPage', () => {
     expect(compiled.querySelector('#nite2')).toBeTruthy();
     expect(compiled.querySelector('#estagiarios')).toBeTruthy();
     expect(compiled.querySelector('#sobre')).toBeTruthy();
+  });
+
+  it('should toggle dark mode and clamp font scale between 0 and 2', () => {
+    expect(component.isDarkMode).toBeFalse();
+    component.toggleDarkMode();
+    expect(component.isDarkMode).toBeTrue();
+    component.toggleDarkMode();
+    expect(component.isDarkMode).toBeFalse();
+
+    expect(component.fontScale).toBe(0);
+    component.decreaseFontSize();
+    expect(component.fontScale).toBe(0);
+    component.increaseFontSize();
+    expect(component.fontScale).toBe(1);
+    component.increaseFontSize();
+    expect(component.fontScale).toBe(2);
+    component.increaseFontSize();
+    expect(component.fontScale).toBe(2);
+    component.decreaseFontSize();
+    expect(component.fontScale).toBe(1);
   });
 });

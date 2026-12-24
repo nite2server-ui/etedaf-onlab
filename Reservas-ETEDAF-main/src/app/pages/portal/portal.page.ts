@@ -6,6 +6,10 @@ export interface PortalSlide {
 }
 
 export type PortalSectionId = 'inicio' | 'nite2' | 'estagiarios' | 'sobre';
+export type PortalFontScale = 0 | 1 | 2;
+
+const THEME_KEY = 'etedaf_hub_dark';
+const FONT_SCALE_KEY = 'etedaf_hub_font_scale';
 
 @Component({
   selector: 'app-portal',
@@ -39,15 +43,37 @@ export class PortalPage implements OnInit, OnDestroy {
 
   activeSection: PortalSectionId = 'inicio';
   currentSlide = 0;
+  isDarkMode = false;
+  fontScale: PortalFontScale = 0;
   private isPaused = false;
   private slideTimer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
+    this.restorePreferences();
     this.startAutoSlide();
   }
 
   ngOnDestroy(): void {
     this.stopAutoSlide();
+  }
+
+  toggleDarkMode(): void {
+    this.isDarkMode = !this.isDarkMode;
+    this.savePreference(THEME_KEY, String(this.isDarkMode));
+  }
+
+  increaseFontSize(): void {
+    if (this.fontScale < 2) {
+      this.fontScale = (this.fontScale + 1) as PortalFontScale;
+      this.savePreference(FONT_SCALE_KEY, String(this.fontScale));
+    }
+  }
+
+  decreaseFontSize(): void {
+    if (this.fontScale > 0) {
+      this.fontScale = (this.fontScale - 1) as PortalFontScale;
+      this.savePreference(FONT_SCALE_KEY, String(this.fontScale));
+    }
   }
 
   nextSlide(): void {
@@ -77,6 +103,26 @@ export class PortalPage implements OnInit, OnDestroy {
     this.activeSection = sectionId;
     const target = document.getElementById(sectionId);
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  private restorePreferences(): void {
+    try {
+      this.isDarkMode = localStorage.getItem(THEME_KEY) === 'true';
+      const savedScale = Number(localStorage.getItem(FONT_SCALE_KEY));
+      if (savedScale === 1 || savedScale === 2) {
+        this.fontScale = savedScale;
+      }
+    } catch {
+      // Ignora erro caso armazenamento local esteja indisponível
+    }
+  }
+
+  private savePreference(key: string, value: string): void {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Ignora erro caso armazenamento local esteja indisponível
+    }
   }
 
   private startAutoSlide(): void {
