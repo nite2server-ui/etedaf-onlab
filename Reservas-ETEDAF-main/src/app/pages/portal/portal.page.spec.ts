@@ -76,4 +76,13 @@ describe('PortalPage', () => {
     component.decreaseFontSize();
     expect(component.fontScale).toBe(1);
   });
+
+  it('should toggle mobile menu and close it when navigating to a section', () => {
+    expect(component.isMenuOpen).toBeFalse();
+    component.toggleMenu();
+    expect(component.isMenuOpen).toBeTrue();
+    component.scrollToSection('nite2');
+    expect(component.isMenuOpen).toBeFalse();
+    expect(component.activeSection).toBe('nite2');
+  });
 });

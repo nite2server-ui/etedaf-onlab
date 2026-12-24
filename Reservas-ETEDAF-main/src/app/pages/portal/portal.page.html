@@ -14,7 +14,7 @@
       <img src="assets/ete-logo.webp" alt="ETE - Escola Técnica Estadual Deputado Afonso Ferraz" />
     </a>
 
-    <nav class="hub-nav" aria-label="Navegação principal">
+    <nav id="hub-nav" class="hub-nav" [class.is-open]="isMenuOpen" aria-label="Navegação principal">
       @for (item of navItems; track item.id) {
       <a
         class="hub-nav-link"
@@ -59,6 +59,19 @@
       >
         <ion-icon
           [name]="isDarkMode ? 'sunny-outline' : 'moon-outline'"
+          aria-hidden="true"
+        ></ion-icon>
+      </button>
+      <button
+        type="button"
+        class="hub-tool hub-burger"
+        (click)="toggleMenu()"
+        [attr.aria-expanded]="isMenuOpen"
+        aria-controls="hub-nav"
+        [attr.aria-label]="isMenuOpen ? 'Fechar menu' : 'Abrir menu'"
+      >
+        <ion-icon
+          [name]="isMenuOpen ? 'close-outline' : 'menu-outline'"
           aria-hidden="true"
         ></ion-icon>
       </button>

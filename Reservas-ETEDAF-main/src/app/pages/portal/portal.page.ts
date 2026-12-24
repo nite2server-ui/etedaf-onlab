@@ -44,6 +44,7 @@ export class PortalPage implements OnInit, OnDestroy {
   activeSection: PortalSectionId = 'inicio';
   currentSlide = 0;
   isDarkMode = false;
+  isMenuOpen = false;
   fontScale: PortalFontScale = 0;
   private isPaused = false;
   private slideTimer: ReturnType<typeof setInterval> | null = null;
@@ -60,6 +61,10 @@ export class PortalPage implements OnInit, OnDestroy {
   toggleDarkMode(): void {
     this.isDarkMode = !this.isDarkMode;
     this.savePreference(THEME_KEY, String(this.isDarkMode));
+  }
+
+  toggleMenu(): void {
+    this.isMenuOpen = !this.isMenuOpen;
   }
 
   increaseFontSize(): void {
@@ -101,6 +106,7 @@ export class PortalPage implements OnInit, OnDestroy {
   scrollToSection(sectionId: PortalSectionId, event?: Event): void {
     event?.preventDefault();
     this.activeSection = sectionId;
+    this.isMenuOpen = false;
     const target = document.getElementById(sectionId);
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
