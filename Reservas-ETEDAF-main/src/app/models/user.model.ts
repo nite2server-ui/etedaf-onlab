@@ -7,6 +7,8 @@ export interface UserSummary {
   role: UserRole;
   approved: number;
   isOwner?: boolean;
+  active?: boolean;
+  isAnonymized?: boolean;
 }
 
 export interface PublicTeacher {

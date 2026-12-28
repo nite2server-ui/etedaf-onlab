@@ -1,4 +1,8 @@
-import { format, previousDay, startOfToday } from 'date-fns';
+import { format, startOfToday } from 'date-fns';
+
+export function getTodayIsoDate(now: Date = startOfToday()): string {
+  return format(now, 'yyyy-MM-dd');
+}
 
 export function getSaoPauloTimestamp(now: Date = new Date()): string {
   const formatter = new Intl.DateTimeFormat('sv-SE', {
@@ -30,16 +34,20 @@ export function getWeeklyBookingWindow(referenceDate: Date = startOfToday()): {
   minDate: string;
   maxDate: string;
 } {
-  const ultimoSabado =
-    referenceDate.getDay() === 6 ? new Date(referenceDate) : previousDay(referenceDate, 6);
+  const today = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
+  const dayOfWeek = today.getDay(); // 0=Dom ... 5=Sex, 6=Sab
+  const daysUntilFriday = dayOfWeek === 6 ? 6 : 5 - dayOfWeek;
 
-  const maxDate = new Date(ultimoSabado);
-  maxDate.setDate(ultimoSabado.getDate() + 6);
-  maxDate.setHours(23, 59, 59, 0);
+  const friday = new Date(today);
+  friday.setDate(today.getDate() + daysUntilFriday);
 
   return {
-    minDate: ultimoSabado.toISOString(),
-    maxDate: maxDate.toISOString(),
+    minDate: format(today, 'yyyy-MM-dd'),
+    maxDate: format(friday, 'yyyy-MM-dd'),
   };
 }
 

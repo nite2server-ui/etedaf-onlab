@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar>
-    <ion-button slot="start" fill="clear" (click)="voltar()">
+    <ion-button slot="start" fill="clear" (click)="voltar()" aria-label="Voltar">
       <ion-icon name="chevron-back-outline"></ion-icon>
     </ion-button>
     <ion-title>Reserva de Sala</ion-title>
@@ -16,9 +16,19 @@
       <p>Selecione a sala desejada para consultar disponibilidade e registrar o agendamento.</p>
     </section>
 
-    @if (salas.length > 0) {
+    @if (carregando) {
+    <div class="empty-state surface-panel loading-state">
+      <ion-spinner></ion-spinner>
+      <p>Carregando salas...</p>
+    </div>
+    } @else if (erroCarregamento) {
+    <div class="empty-state surface-panel">
+      <p>{{ erroCarregamento }}</p>
+      <ion-button size="small" (click)="carregarSalas()">Tentar novamente</ion-button>
+    </div>
+    } @else if (salas.length > 0) {
     <div class="room-list">
-      @for (sala of salas; track sala) {
+      @for (sala of salas; track sala.id) {
       <button
         type="button"
         class="room-card surface-panel"
@@ -33,9 +43,9 @@
       }
     </div>
     } @else {
-    <div class="empty-state surface-panel loading-state">
-      <ion-spinner></ion-spinner>
-      <p>Carregando salas...</p>
+    <div class="empty-state surface-panel">
+      <p>Nenhuma sala ativa disponível no momento.</p>
+      <ion-button size="small" fill="outline" (click)="carregarSalas()">Atualizar</ion-button>
     </div>
     }
   </div>

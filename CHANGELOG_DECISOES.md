@@ -144,3 +144,27 @@ Ele existe para dar contexto completo a futuras IAs e desenvolvedores sem poluir
   * Adicionados `'X-Session-Retry'`, `'sentry-trace'` e `'baggage'` à lista `allowedHeaders` do middleware `cors()` em `server.js`.
   * Adicionado teste de regressão em `tests/integration.app.test.js` validando o preflight `OPTIONS /api/auth/login` com esses headers.
 * **Não reverta:** manter `X-Session-Retry`, `sentry-trace` e `baggage` sempre liberados em `allowedHeaders`.
+
+---
+
+## 9. Hardening Completo Pós-Auditoria — Ondas 0 a 3 (28/12/2026)
+
+* **Onda 0 (Segurança, LGPD e Wi-Fi escolar):**
+  * Removida a rota legada `PUT /api/auth/update-user` (não usada pelo frontend e que permitia contornar `is_owner = 1`).
+  * `DELETE /api/users/reject/:id` restrito exclusivamente a usuários pendentes (`approved === 0`).
+  * Adicionada coluna idempotente `users.active INTEGER NOT NULL DEFAULT 1` (`schema.sql` e `migrate.js`) com rotas dedicadas `PUT /api/users/:id/deactivate`, `PUT /api/users/:id/reactivate` e `POST /api/users/:id/anonymize` (LGPD), preservando `FOREIGN KEY` de reservas históricas e protegendo `is_owner = 1` + mínimo de 2 admins ativos.
+  * `rateLimiters.js` dividido em `loginLimiter` (`skipSuccessfulRequests: true`, chave `IP + e-mail`) e `registerLimiter`, evitando bloqueio em massa no Wi-Fi único (NAT) da escola.
+  * Sentry Web configurado com `maskAllText: true`, `blockAllMedia: true`, `replaysSessionSampleRate: 0.0` e limpeza de parâmetros sensíveis (`?token=`) em `beforeSend`/`beforeSendTransaction`/`beforeBreadcrumb`.
+  * Política de Privacidade (`/onlab/privacidade`) e Exclusão (`/onlab/exclusao`) atualizadas com operadores de infraestrutura e fluxo LGPD; `MIGRACAO_PRODUCAO.md` higienizado para repositório público seguro.
+* **Onda 1 (Sessão Safari/iPhone, Refresh Tokens e Blindagem de API):**
+  * Adicionado proxy `/api/:path*` → Render e cabeçalhos de segurança em `Reservas-ETEDAF-main/vercel.json`; Web em produção passa a chamar `/api` no mesmo domínio (`SameSite` first-party para iPhone/Safari), enquanto Android Capacitor continua chamando a URL absoluta do Render.
+  * `tokenService.js` padronizado com timestamp UTC SQL (`YYYY-MM-DD HH:MM:SS`) e rotação atômica `DELETE ... RETURNING`, suportando múltiplas sessões simultâneas (celular + PC).
+  * Controllers encaminham erros inesperados para `next(err)` (alimentando Sentry e Pino); `seed.js` bloqueia `NODE_ENV=production`; `appConfig.js` valida segredos no boot e restringe CORS de produção; `GET /health/ready` testa o banco Turso; schemas validam datas civis reais, enum oficial de aulas e janela semanal sem passado (`hoje` até `sexta-feira`), com `createdAt` gerado no servidor e teto `LIMIT` nas listagens.
+* **Onda 2 (UX, Acessibilidade WCAG AA, Limpeza e SQLite Real):**
+  * `date.util.ts` atualizado para janela semanal bloqueando dias passados sem drift UTC.
+  * Login com botão mostrar/ocultar senha, `autocomplete` e mensagens claras para conta pendente/desativada e cold start (`502`/`504`).
+  * `CalendarioPage` com `switchMap` anti-corrida, estados de loading/erro e resumo de aulas ocupadas com o nome do professor; `MinhasReservasPage` separada em *Próximas* e *Anteriores* (sem cancelar passado); `ReservaSalaPage` com estados separados de carregamento/erro/vazio; CSV com proteção contra *Formula Injection*; contraste `--ion-color-medium` elevado para `#595d66`; `env(safe-area-inset-top)` na toolbar; `prefers-reduced-motion` no carrossel; `axe-core` estendido para violações `critical` + `serious`.
+  * Removidos `android/app/debug-v2/`, `.agents/` (skill de React) e rascunhos de logo não referenciados; adicionada suíte `tests/sqlite.real.test.js` rodando contra SQLite/LibSQL real temporário.
+* **Onda 3 (Android / Capacitor 9 / Play Store API 36+):**
+  * Atualizados `android/variables.gradle` (`minSdk 26`, `compileSdk 37`, `targetSdk 37`, AndroidX), `android/build.gradle` (AGP `9.4.1`), `android/gradle/wrapper/gradle-wrapper.properties` (Gradle `9.8.2`) e `android/app/build.gradle` (`versionCode 9`, `versionName "2.4"`), com `npx cap sync android` validado.
+* **Atenção antes do deploy em produção:** rodar `npm --prefix Reservas-ETEDAF-API-main run db:migrate` no banco Turso oficial (após backup) para adicionar a coluna `users.active` de forma idempotente.

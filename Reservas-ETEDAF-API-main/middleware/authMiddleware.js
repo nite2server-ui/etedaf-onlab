@@ -22,12 +22,12 @@ async function authenticate(req, res, next) {
   try {
     const decoded = jwt.verify(token, jwtSecret);
     const userResult = await db.execute({
-      sql: 'SELECT id, role, approved, password FROM users WHERE id = ?',
+      sql: 'SELECT id, role, approved, active, password FROM users WHERE id = ?',
       args: [decoded.id],
     });
 
     const user = userResult.rows[0];
-    if (!user || user.approved !== 1) {
+    if (!user || user.approved !== 1 || Number(user.active ?? 1) !== 1) {
       return res.status(401).json({ message: 'Usuario nao autorizado' });
     }
 

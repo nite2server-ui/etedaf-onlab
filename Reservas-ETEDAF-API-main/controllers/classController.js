@@ -1,17 +1,17 @@
 const salaRepository = require('../repositories/salaRepository');
 const reservationRepository = require('../repositories/reservationRepository');
 
-const getClasses = async (req, res) => {
+const getClasses = async (req, res, next) => {
   try {
     const onlyActive = req.query.onlyActive === 'true';
     const rows = await salaRepository.findAll({ onlyActive });
     return res.status(200).json(rows);
-  } catch {
-    return res.status(500).json({ error: 'Erro ao buscar salas.' });
+  } catch (err) {
+    return next(err);
   }
 };
 
-const createClass = async (req, res) => {
+const createClass = async (req, res, next) => {
   const { name, active, description } = req.body;
 
   try {
@@ -21,12 +21,12 @@ const createClass = async (req, res) => {
     }
 
     return res.status(201).json({ message: 'Sala cadastrada com sucesso!' });
-  } catch {
-    return res.status(500).json({ error: 'Erro ao cadastrar sala.' });
+  } catch (err) {
+    return next(err);
   }
 };
 
-const updateClass = async (req, res) => {
+const updateClass = async (req, res, next) => {
   const id = Number(req.params.id);
   const { name, active, description } = req.body;
 
@@ -50,12 +50,12 @@ const updateClass = async (req, res) => {
     }
 
     return res.status(200).json({ message: 'Sala atualizada com sucesso!' });
-  } catch {
-    return res.status(500).json({ error: 'Erro ao atualizar sala.' });
+  } catch (err) {
+    return next(err);
   }
 };
 
-const deleteClass = async (req, res) => {
+const deleteClass = async (req, res, next) => {
   const id = Number(req.params.id);
 
   if (Number.isNaN(id)) {
@@ -82,8 +82,8 @@ const deleteClass = async (req, res) => {
     }
 
     return res.status(200).json({ message: 'Sala excluída com sucesso!' });
-  } catch {
-    return res.status(500).json({ error: 'Erro ao excluir sala.' });
+  } catch (err) {
+    return next(err);
   }
 };
 

@@ -21,12 +21,12 @@ const {
 const { createPasswordFingerprint } = require('../utils/tokenUtils');
 const { toSafeUser } = require('../utils/userSerializers');
 
-async function loginUser(req, res) {
+async function loginUser(req, res, next) {
   const { email, password } = req.body;
 
   try {
     const user = await userRepository.findByEmail(email);
-    if (!user || user.approved !== 1 || !user.password) {
+    if (!user || !user.password) {
       return res.status(401).json({ message: 'Credenciais inválidas' });
     }
 
@@ -35,8 +35,21 @@ async function loginUser(req, res) {
       return res.status(401).json({ message: 'Credenciais inválidas' });
     }
 
+    if (Number(user.active ?? 1) !== 1) {
+      return res.status(403).json({
+        code: 'ACCOUNT_INACTIVE',
+        message: 'Esta conta foi desativada. Procure a administração do sistema.',
+      });
+    }
+
+    if (user.approved !== 1) {
+      return res.status(403).json({
+        code: 'ACCOUNT_PENDING',
+        message: 'Seu cadastro ainda aguarda aprovação da administração.',
+      });
+    }
+
     await purgeExpiredRefreshTokens();
-    await revokeTokens(user.id);
     const { accessToken, refreshToken } = await generateTokens(user);
 
     res.cookie('access_token', accessToken, getAccessTokenCookieOptions());
@@ -46,8 +59,8 @@ async function loginUser(req, res) {
       message: 'Login bem-sucedido!',
       user: toSafeUser(user),
     });
-  } catch {
-    return res.status(500).json({ message: 'Erro ao efetuar login' });
+  } catch (err) {
+    return next(err);
   }
 }
 
@@ -65,7 +78,7 @@ async function refreshToken(req, res) {
     }
 
     const user = await userRepository.findById(dbToken.user_id);
-    if (!user || user.approved !== 1) {
+    if (!user || user.approved !== 1 || Number(user.active ?? 1) !== 1) {
       return res.status(401).json({ message: 'Usuário não autorizado' });
     }
 
@@ -84,7 +97,7 @@ async function refreshToken(req, res) {
   }
 }
 
-async function register(req, res) {
+async function register(req, res, next) {
   const { name, email, password } = req.body;
 
   try {
@@ -103,45 +116,12 @@ async function register(req, res) {
     });
 
     return res.status(201).json({ message: 'Usuário registrado com sucesso' });
-  } catch {
-    return res.status(500).json({ message: 'Erro ao registrar usuário' });
+  } catch (err) {
+    return next(err);
   }
 }
 
-async function updateUser(req, res) {
-  const { userId, approved, role } = req.body;
-
-  try {
-    if (Number(userId) === Number(req.user.id) && role !== req.user.role) {
-      return res.status(403).json({ message: 'Você não pode alterar o próprio papel.' });
-    }
-
-    const target = await userRepository.findById(userId);
-    if (!target) {
-      return res.status(404).json({ message: 'Usuário não encontrado' });
-    }
-
-    if (target.role === 'admin' && target.approved === 1 && (role !== 'admin' || approved !== 1)) {
-      const adminCount = await userRepository.countApprovedAdmins();
-      if (adminCount <= 2) {
-        return res.status(409).json({
-          message: 'É necessário manter ao menos dois administradores ativos no sistema.',
-        });
-      }
-    }
-
-    const result = await userRepository.updateApprovalAndRole(userId, approved, role);
-    if (!result.rowsAffected) {
-      return res.status(404).json({ message: 'Usuário não encontrado' });
-    }
-
-    return res.status(200).json({ message: 'Usuário atualizado com sucesso.' });
-  } catch {
-    return res.status(500).json({ message: 'Erro ao atualizar usuário' });
-  }
-}
-
-async function getCurrentUser(req, res) {
+async function getCurrentUser(req, res, next) {
   try {
     const user = await userRepository.findById(req.user.id);
     if (!user) {
@@ -149,18 +129,18 @@ async function getCurrentUser(req, res) {
     }
 
     return res.json(toSafeUser(user));
-  } catch {
-    return res.status(500).json({ message: 'Erro interno ao buscar usuário' });
+  } catch (err) {
+    return next(err);
   }
 }
 
-async function forgotPassword(req, res) {
+async function forgotPassword(req, res, next) {
   const { email } = req.body;
   const genericMessage = 'Se o e-mail estiver cadastrado, enviaremos um link de redefinição.';
 
   try {
     const user = await userRepository.findByEmail(email);
-    if (!user) {
+    if (!user || Number(user.active ?? 1) !== 1) {
       return res.status(200).json({ message: genericMessage });
     }
 
@@ -170,8 +150,8 @@ async function forgotPassword(req, res) {
     await sendPasswordResetEmail({ to: email, resetLink });
 
     return res.status(200).json({ message: genericMessage });
-  } catch {
-    return res.status(500).json({ message: 'Erro ao processar a solicitação.' });
+  } catch (err) {
+    return next(err);
   }
 }
 
@@ -185,7 +165,7 @@ async function resetPassword(req, res) {
     }
 
     const user = await userRepository.findById(decoded.id);
-    if (!user) {
+    if (!user || Number(user.active ?? 1) !== 1) {
       return res.status(404).json({ message: 'Usuário não encontrado.' });
     }
 
@@ -213,15 +193,20 @@ async function resetPassword(req, res) {
   }
 }
 
-async function logout(req, res) {
+async function logout(req, res, next) {
   try {
-    await revokeTokens(req.user.id);
+    const providedRefreshToken = req.cookies?.refresh_token || req.body?.refreshToken;
+    if (providedRefreshToken) {
+      await consumeValidRefreshToken(providedRefreshToken);
+    } else {
+      await revokeTokens(req.user.id);
+    }
     res.clearCookie('access_token', getAccessTokenClearCookieOptions());
     res.clearCookie('refresh_token', getRefreshTokenClearCookieOptions());
 
     return res.status(200).json({ message: 'Logout realizado com sucesso' });
-  } catch {
-    return res.status(500).json({ message: 'Erro ao fazer logout' });
+  } catch (err) {
+    return next(err);
   }
 }
 
@@ -233,5 +218,4 @@ module.exports = {
   refreshToken,
   register,
   resetPassword,
-  updateUser,
 };

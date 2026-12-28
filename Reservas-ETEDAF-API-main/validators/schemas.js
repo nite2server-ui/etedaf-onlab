@@ -1,4 +1,19 @@
 const { z } = require('zod');
+const { areValidTimeSlots, isValidCalendarDate } = require('../utils/reservationUtils');
+
+const validDateField = z
+  .string({ required_error: 'Data é obrigatória.' })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD.')
+  .refine(isValidCalendarDate, 'Informe uma data válida no calendário.');
+
+const validTimeField = z
+  .string({ required_error: 'Horário é obrigatório.' })
+  .trim()
+  .min(1, 'Selecione ao menos um horário.')
+  .refine(
+    areValidTimeSlots,
+    'Selecione apenas horários oficiais permitidos (ex.: Aula 01 a Noite 5).'
+  );
 
 const emailField = z
   .string({ required_error: 'Informe um e-mail válido.' })
@@ -48,13 +63,8 @@ const changeRoleSchema = z.object({
 
 const createReservationSchema = z.object({
   classId: z.coerce.number().int().positive('Sala inválida.'),
-  date: z
-    .string({ required_error: 'Data é obrigatória.' })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD.'),
-  time: z
-    .string({ required_error: 'Horário é obrigatório.' })
-    .trim()
-    .min(1, 'Selecione ao menos um horário.'),
+  date: validDateField,
+  time: validTimeField,
   subject: z
     .string({ required_error: 'Disciplina é obrigatória.' })
     .trim()
@@ -74,7 +84,7 @@ const createReservationSchema = z.object({
 });
 
 const updateReservationSchema = z.object({
-  time: z.string({ required_error: 'Horário é obrigatório.' }).trim().min(1, 'Horário inválido.'),
+  time: validTimeField,
 });
 
 const salaSchema = z.object({
@@ -131,13 +141,8 @@ const optionalPositiveId = z.preprocess(
 
 const createEquipmentReservationSchema = z
   .object({
-    date: z
-      .string({ required_error: 'Data é obrigatória.' })
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD.'),
-    time: z
-      .string({ required_error: 'Horário é obrigatório.' })
-      .trim()
-      .min(1, 'Selecione ao menos um horário.'),
+    date: validDateField,
+    time: validTimeField,
     projectorId: optionalPositiveId.optional().default(null),
     speakerId: optionalPositiveId.optional().default(null),
     createdAt: z.string().trim().max(40).optional(),
@@ -147,7 +152,7 @@ const createEquipmentReservationSchema = z
   });
 
 const updateEquipmentReservationSchema = z.object({
-  time: z.string({ required_error: 'Horário é obrigatório.' }).trim().min(1, 'Horário inválido.'),
+  time: validTimeField,
 });
 
 module.exports = {

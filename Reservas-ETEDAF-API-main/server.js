@@ -14,7 +14,13 @@ const equipmentReservationsRoutes = require('./routes/equipmentReservationsRoute
 const equipmentsRoutes = require('./routes/equipmentsRoutes');
 const salasRoutes = require('./routes/salasRoutes');
 const userRoutes = require('./routes/userRoutes');
-const { getAllowedOrigins, getAndroidAppPolicy, port } = require('./config/appConfig');
+const db = require('./config/dbTurso');
+const {
+  getAllowedOrigins,
+  getAndroidAppPolicy,
+  port,
+  validateStartupConfig,
+} = require('./config/appConfig');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const logger = require('./utils/logger');
 
@@ -65,6 +71,15 @@ app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
+app.get('/health/ready', async (req, res) => {
+  try {
+    await db.execute('SELECT 1 AS ok');
+    return res.status(200).json({ status: 'ready', database: 'ok' });
+  } catch {
+    return res.status(503).json({ status: 'degraded', database: 'unavailable' });
+  }
+});
+
 app.get('/api/app/bootstrap', (req, res) => {
   const platform = String(req.query.platform || 'web').toLowerCase();
   const version = typeof req.query.version === 'string' ? req.query.version.trim() : '';
@@ -90,6 +105,7 @@ Sentry.setupExpressErrorHandler(app);
 app.use(errorHandler);
 
 if (require.main === module) {
+  validateStartupConfig();
   app.listen(port, () => {
     logger.info({ port }, 'Servidor rodando');
   });

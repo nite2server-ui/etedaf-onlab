@@ -88,7 +88,7 @@ git push -u oficial main
 
 ## Fase 1 — Banco Turso Oficial e Migração Segura da Tabela `users` *(CONCLUÍDA)*
 
-> **Status:** concluída no banco oficial `etedaf-reservas-prod-nite2server-ui` (`aws-sa-east-1`, São Paulo): `db:migrate` aplicado (10 tabelas + índices, incluindo `users.is_owner`), 54 usuários migrados do banco antigo (somente leitura na origem, hashes `bcrypt` preservados, `refresh_tokens` não migrada), **Savita Leal (`id = 4`)** marcada como administradora principal (`is_owner = 1`), 6 salas ativas e 7 equipamentos (`P1`–`P4`, `C1`–`C3`) populados. Os comandos abaixo ficam mantidos apenas como referência/documentação.
+> **Status:** concluída no banco oficial Turso (região São Paulo): `db:migrate` aplicado (10 tabelas + índices, incluindo `users.is_owner` e `users.active`), usuários migrados do banco anterior (somente leitura na origem, hashes `bcrypt` preservados, `refresh_tokens` não migrada), administradora principal marcada com `is_owner = 1`, 6 salas ativas e 7 equipamentos (`P1`–`P4`, `C1`–`C3`) populados. Os comandos abaixo ficam mantidos apenas como referência/documentação.
 
 ### 1.1 Criar o banco na conta oficial do Turso
 1. Crie a conta oficial no [Turso](https://turso.tech/) com o e-mail do cliente.
@@ -258,7 +258,7 @@ Após editar, rode `npm run lint`, `npm run format:check`, `npm --prefix Reserva
 
 ### Projeto 1 — Portal `/` + On Lab (`/onlab/*`) *(VALIDAÇÃO CONCLUÍDA)*
 
-> **Status:** validado em **`https://etedaf-onlab.vercel.app`** — cookie `httpOnly` mantendo sessão ativa após `F5`, **Savita Leal** exibida como **Admin Principal**, e fluxos de **Salas** e **Equipamentos** funcionando normalmente.
+> **Status:** validado em **`https://etedaf-onlab.vercel.app`** — cookie `httpOnly` mantendo sessão ativa após `F5`, administradora principal exibida como **Admin Principal**, e fluxos de **Salas** e **Equipamentos** funcionando normalmente.
 
 1. Na nova conta da [Vercel](https://vercel.com/), importe o repositório oficial do GitHub com:
    * **Root Directory:** `Reservas-ETEDAF-main`
@@ -289,7 +289,7 @@ Como o DNS já usa os nameservers da Vercel (`ns1.vercel-dns.com` / `ns2.vercel-
 
 | Registro atual (Name / Type / Value) | O que é | O que fazer na conta nova |
 | :--- | :--- | :--- |
-| `(raiz)` · `TXT` · `google-site-verification=xJzji58lYh6GRTayqqA...` | Verificação de propriedade do domínio no Google (Search Console / Play Console) | **Único registro que vale copiar por inteiro** (valor completo, sem truncar), caso ainda seja usado nos serviços do Google. |
+| `(raiz)` · `TXT` · `google-site-verification=<VALOR-GOOGLE>` | Verificação de propriedade do domínio no Google (Search Console / Play Console) | **Único registro que vale copiar por inteiro** (valor completo, sem truncar), caso ainda seja usado nos serviços do Google. |
 | `send.reset` · `MX` · `feedback-smtp.sa-east-1.amazonses.com.` (Prioridade `10`) | Roteamento do Resend antigo (`reset.etedaf.com.br`) | **Não copiar.** Cadastrar o novo valor exibido pela nova conta do Resend. |
 | `send.reset` · `TXT` · `v=spf1 include:amazonses.com ~all` | SPF do Resend antigo | **Não copiar.** Cadastrar o novo valor exibido pela nova conta do Resend. |
 | `resend._domainkey.reset` · `TXT` · `p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADC...` | Chave DKIM do Resend antigo | **Não copiar** — a chave DKIM muda na nova conta. Cadastrar o valor novo gerado pelo Resend. |
@@ -350,5 +350,5 @@ Somente **depois** que Turso + Render + Resend + Vercel + `etedaf.com.br` estive
 * **Diretrizes técnicas recomendadas:**
   * Preferir **desativação lógica** (`active = 0` / *soft delete*) ou permitir exclusão física apenas quando não houver reservas vinculadas — preservando o histórico e respeitando as chaves estrangeiras `FOREIGN KEY (teacherId/teacher_id) REFERENCES users(id)` em `class_reservations` e `equipment_reservations`.
   * Ao remover ou desativar um usuário, revogar imediatamente todos os seus `refresh_tokens` e impedir novos logins.
-  * Manter as travas de segurança existentes: bloqueio de auto-exclusão, proteção da administradora principal (`is_owner = 1`, **Savita Leal**) e mínimo de **2 administradores ativos** (`MIN_APPROVED_ADMINS = 2`).
+  * Manter as travas de segurança existentes: bloqueio de auto-exclusão, proteção da administradora principal (`is_owner = 1`) e mínimo de **2 administradores ativos** (`MIN_APPROVED_ADMINS = 2`).
   * Criar uma rota dedicada (ex.: `DELETE /api/users/:id` ou `PATCH /api/users/:id/status`), **sem** reutilizar `DELETE /api/users/reject/:id` (pois essa rota dispara e-mail com mensagem de *"cadastro rejeitado"*).

@@ -35,12 +35,13 @@
       <p>{{ salasError }}</p>
       <ion-button size="small" (click)="carregarMinhasReservas()">Tentar novamente</ion-button>
     </div>
-    } @else if (reservas.length > 0) {
+    } @else if (reservas.length > 0) { @if (proximasSalas.length > 0) {
+    <h2 class="section-heading">Próximas ({{ proximasSalas.length }})</h2>
     <div class="reservation-list">
-      @for (reserva of reservas; track reserva.id) {
+      @for (reserva of proximasSalas; track reserva.id) {
       <article class="reservation-card surface-panel">
         <div class="reservation-info">
-          <h2>{{ reserva.className || ('Sala #' + reserva.classId) }}</h2>
+          <h3>{{ reserva.className || ('Sala #' + reserva.classId) }}</h3>
           <p>
             <strong>Data:</strong> {{ formatarData(reserva.date) }} · <strong>Horários:</strong> {{
             reserva.time }}
@@ -58,7 +59,27 @@
       </article>
       }
     </div>
-    } @else {
+    } @if (anterioresSalas.length > 0) {
+    <h2 class="section-heading">Anteriores ({{ anterioresSalas.length }})</h2>
+    <div class="reservation-list">
+      @for (reserva of anterioresSalas; track reserva.id) {
+      <article class="reservation-card surface-panel is-past">
+        <div class="reservation-info">
+          <h3>{{ reserva.className || ('Sala #' + reserva.classId) }}</h3>
+          <p>
+            <strong>Data:</strong> {{ formatarData(reserva.date) }} · <strong>Horários:</strong> {{
+            reserva.time }}
+          </p>
+          <p>
+            <strong>Disciplina:</strong> {{ reserva.subject }} · <strong>Turma:</strong> {{
+            reserva.classYear }}
+          </p>
+          <p class="objective">{{ reserva.objective }}</p>
+        </div>
+      </article>
+      }
+    </div>
+    } } @else {
     <div class="empty-state surface-panel">
       <p>Você ainda não possui reservas de salas cadastradas.</p>
     </div>
@@ -67,12 +88,13 @@
       <p>{{ equipamentosError }}</p>
       <ion-button size="small" (click)="carregarMinhasReservas()">Tentar novamente</ion-button>
     </div>
-    } @else if (reservasEquipamentos.length > 0) {
+    } @else if (reservasEquipamentos.length > 0) { @if (proximasEquipamentos.length > 0) {
+    <h2 class="section-heading">Próximas ({{ proximasEquipamentos.length }})</h2>
     <div class="reservation-list">
-      @for (reserva of reservasEquipamentos; track reserva.id) {
+      @for (reserva of proximasEquipamentos; track reserva.id) {
       <article class="reservation-card surface-panel">
         <div class="reservation-info">
-          <h2>{{ getEquipmentTitle(reserva) }}</h2>
+          <h3>{{ getEquipmentTitle(reserva) }}</h3>
           <p>
             <strong>Data:</strong> {{ formatarData(reserva.date) }} · <strong>Horários:</strong> {{
             reserva.time }}
@@ -96,7 +118,28 @@
       </article>
       }
     </div>
-    } @else {
+    } @if (anterioresEquipamentos.length > 0) {
+    <h2 class="section-heading">Anteriores ({{ anterioresEquipamentos.length }})</h2>
+    <div class="reservation-list">
+      @for (reserva of anterioresEquipamentos; track reserva.id) {
+      <article class="reservation-card surface-panel is-past">
+        <div class="reservation-info">
+          <h3>{{ getEquipmentTitle(reserva) }}</h3>
+          <p>
+            <strong>Data:</strong> {{ formatarData(reserva.date) }} · <strong>Horários:</strong> {{
+            reserva.time }}
+          </p>
+          <p>
+            <strong>Projetor:</strong>
+            {{ reserva.projectorCode || reserva.projectorName || '-' }} ·
+            <strong>Caixa de som:</strong>
+            {{ reserva.speakerCode || reserva.speakerName || '-' }}
+          </p>
+        </div>
+      </article>
+      }
+    </div>
+    } } @else {
     <div class="empty-state surface-panel">
       <p>Você ainda não possui reservas de equipamentos cadastradas.</p>
     </div>

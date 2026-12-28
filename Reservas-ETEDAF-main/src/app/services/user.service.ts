@@ -31,8 +31,11 @@ export class UserService {
     });
   }
 
-  getApprovedUsers(): Observable<UserSummary[]> {
-    return this.http.get<UserSummary[]>(`${this.apiUrl}/approved`, { withCredentials: true });
+  getApprovedUsers(includeInactive = false): Observable<UserSummary[]> {
+    const query = includeInactive ? '?includeInactive=true' : '';
+    return this.http.get<UserSummary[]>(`${this.apiUrl}/approved${query}`, {
+      withCredentials: true,
+    });
   }
 
   changeUserRole(userId: number | string, role: string): Observable<{ message: string }> {
@@ -43,6 +46,30 @@ export class UserService {
     return this.http.put<{ message: string }>(
       `${this.apiUrl}/change-role/${userId}`,
       { role },
+      { withCredentials: true }
+    );
+  }
+
+  deactivateUser(userId: number | string): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(
+      `${this.apiUrl}/${userId}/deactivate`,
+      {},
+      { withCredentials: true }
+    );
+  }
+
+  reactivateUser(userId: number | string): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(
+      `${this.apiUrl}/${userId}/reactivate`,
+      {},
+      { withCredentials: true }
+    );
+  }
+
+  anonymizeUser(userId: number | string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(
+      `${this.apiUrl}/${userId}/anonymize`,
+      {},
       { withCredentials: true }
     );
   }

@@ -17,8 +17,13 @@ export class LoginFormComponent {
     password: '',
   };
   isPasswordRecoveryEnabled = false;
+  showPassword = false;
   isLoading = false;
   errorMessage = '';
+
+  togglePasswordVisibility() {
+    this.showPassword = !this.showPassword;
+  }
 
   constructor(
     private authService: AuthService,
@@ -94,8 +99,14 @@ export class LoginFormComponent {
       return;
     }
 
-    if (err.status === 0) {
-      this.errorMessage = 'Sem conexão com o servidor. Tente novamente mais tarde.';
+    if (err.status === 403 && err?.error?.message) {
+      this.errorMessage = err.error.message;
+      return;
+    }
+
+    if (err.status === 0 || err.status === 502 || err.status === 504) {
+      this.errorMessage =
+        'Servidor iniciando ou sem conexão. Aguarde alguns segundos e tente novamente.';
       return;
     }
 

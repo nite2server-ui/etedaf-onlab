@@ -80,7 +80,7 @@ async function create({
   }
 }
 
-async function findAll({ date, classId, from, to, month, teacherId } = {}) {
+async function findAll({ date, classId, from, to, month, teacherId, limit } = {}) {
   const filters = [];
   const args = [];
 
@@ -114,6 +114,11 @@ async function findAll({ date, classId, from, to, month, teacherId } = {}) {
     args.push(Number(teacherId));
   }
 
+  const parsedLimit = Number.parseInt(String(limit ?? ''), 10);
+  const safeLimit =
+    Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 1000) : 500;
+  args.push(safeLimit);
+
   const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
   const result = await db.execute({
     sql: `
@@ -136,6 +141,7 @@ async function findAll({ date, classId, from, to, month, teacherId } = {}) {
       LEFT JOIN classes c ON c.id = cr.classId
       ${whereClause}
       ORDER BY cr.date ASC, cr.classId ASC, cr.time ASC
+      LIMIT ?
     `,
     args,
   });

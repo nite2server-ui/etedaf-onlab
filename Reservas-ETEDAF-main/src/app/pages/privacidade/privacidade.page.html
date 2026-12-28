@@ -10,82 +10,100 @@
   <h2>1. Informações gerais</h2>
   <p>
     Este Termo de Privacidade descreve como o aplicativo On Lab, uma plataforma independente para
-    gerenciamento de reservas de laboratórios, coleta, utiliza e protege as informações dos
-    usuários.
+    gerenciamento de reservas de salas, laboratórios e equipamentos, coleta, utiliza e protege as
+    informações dos usuários em conformidade com a Lei Geral de Proteção de Dados (LGPD — Lei nº
+    13.709/2018).
   </p>
 
   <h2>2. Informações coletadas</h2>
-  <p>O On Lab coleta os seguintes dados para o funcionamento adequado do sistema:</p>
+  <p>O On Lab coleta apenas os dados estritamente necessários para o funcionamento do sistema:</p>
   <ul>
-    <li><strong>Dados de identificação:</strong> e-mail utilizado para login.</li>
+    <li><strong>Dados de identificação:</strong> nome completo e endereço de e-mail.</li>
     <li>
-      <strong>Dados de acesso:</strong> senha criada pelo usuário para autenticação no aplicativo.
+      <strong>Dados de acesso:</strong> senha armazenada exclusivamente em formato criptografado
+      (hash bcrypt) e tokens de sessão em cookies protegidos (<code>httpOnly</code>).
     </li>
     <li>
       <strong>Dados de uso:</strong> informações sobre as reservas realizadas, incluindo data,
-      horário, laboratório e finalidade da reserva.
+      horário/aula, espaço ou equipamento reservado, disciplina, turma e finalidade pedagógica.
+    </li>
+    <li>
+      <strong>Diagnóstico técnico:</strong> registros de erro de aplicação para estabilidade do
+      serviço, com mascaramento automático de textos e remoção de tokens sensíveis.
     </li>
   </ul>
 
   <h2>3. Finalidade da coleta de dados</h2>
-  <p>Os dados coletados são utilizados para:</p>
+  <p>Os dados coletados são utilizados exclusivamente para:</p>
   <ul>
     <li>
-      <strong>Gerenciamento de reservas:</strong> permitir que os usuários realizem e acompanhem
-      suas reservas.
+      <strong>Gerenciamento de reservas:</strong> permitir que docentes realizem, consultem e
+      cancelem reservas de espaços e equipamentos.
     </li>
     <li>
-      <strong>Controle de acesso:</strong> garantir que apenas usuários autorizados utilizem o
-      sistema.
+      <strong>Controle de acesso:</strong> aprovação administrativa de novos cadastros e controle de
+      permissões.
     </li>
     <li>
-      <strong>Melhoria da plataforma:</strong> analisar o uso para aprimorar a experiência do
-      usuário.
+      <strong>Comunicações transacionais:</strong> envio de e-mails de aprovação/rejeição de
+      cadastro e redefinição de senha.
     </li>
     <li>
-      <strong>Notificações:</strong> enviar atualizações sobre reservas e mudanças no sistema.
+      <strong>Segurança e estabilidade:</strong> prevenção de abusos e correção de falhas técnicas.
     </li>
   </ul>
 
-  <h2>4. Compartilhamento de dados</h2>
+  <h2>4. Operadores de infraestrutura e compartilhamento</h2>
   <p>
-    O On Lab não compartilha dados com terceiros, exceto quando exigido por lei ou determinação
-    judicial.
+    O On Lab <strong>não comercializa nem compartilha dados pessoais com anunciantes</strong>. Para
+    viabilizar a operação técnica do serviço, os dados transitam ou são armazenados nos seguintes
+    operadores de infraestrutura sob medidas de segurança e criptografia em trânsito (HTTPS/TLS):
+  </p>
+  <ul>
+    <li>
+      <strong>Turso (LibSQL / AWS):</strong> armazenamento do banco de dados de usuários e reservas.
+    </li>
+    <li><strong>Render:</strong> hospedagem da API de autenticação e regras de negócio.</li>
+    <li><strong>Vercel:</strong> hospedagem da interface web.</li>
+    <li>
+      <strong>Resend:</strong> envio de e-mails transacionais de acesso e recuperação de senha.
+    </li>
+    <li>
+      <strong>Sentry:</strong> monitoramento de falhas técnicas com mascaramento de texto e sem
+      gravação de senhas ou tokens.
+    </li>
+  </ul>
+  <p>
+    Fora esses operadores essenciais, os dados somente serão fornecidos mediante obrigação legal ou
+    determinação judicial.
   </p>
 
-  <h2>5. Segurança dos dados</h2>
+  <h2>5. Segurança e retenção dos dados</h2>
   <p>
-    Empregamos medidas de segurança para proteger as informações contra acessos não autorizados. As
-    senhas são criptografadas e armazenadas de forma segura.
+    Empregamos criptografia de senhas, cookies de sessão protegidos e controle de acesso por perfil.
+    Os dados são mantidos enquanto o vínculo do usuário estiver ativo na plataforma. Quando um
+    docente encerra suas atividades, sua conta pode ser desativada (bloqueando imediatamente o
+    acesso) ou anonimizada definitivamente sob solicitação.
   </p>
 
-  <h2>6. Armazenamento de dados</h2>
+  <h2>6. Direitos dos titulares (LGPD)</h2>
   <p>
-    Os dados dos usuários são armazenados em servidores protegidos e mantidos pelo tempo necessário
-    para cumprir as finalidades descritas neste termo.
+    Os usuários podem solicitar confirmação de tratamento, correção, desativação ou anonimização
+    definitiva de seus dados pessoais a qualquer momento pelo e-mail
+    <a href="mailto:adm.etedaf@gmail.com">adm.etedaf&#64;gmail.com</a>. As solicitações de
+    anonimização são atendidas em até 7 dias úteis, preservando apenas registros estatísticos
+    anonimizados de ocupação de espaços.
   </p>
 
-  <h2>7. Direitos dos usuários</h2>
+  <h2>7. Alterações neste termo</h2>
   <p>
-    Os usuários podem solicitar a alteração ou exclusão de seus dados a qualquer momento. Para isso,
-    basta entrar em contato pelo e-mail adm.etedaf&#64;gmail.com.
+    Este termo pode ser atualizado periodicamente para refletir melhorias de segurança ou adequações
+    legais. A versão vigente estará sempre disponível nesta página.
   </p>
 
-  <h2>8. Alterações neste termo de privacidade</h2>
+  <h2>8. Contato</h2>
   <p>
-    Este termo pode ser atualizado periodicamente. O usuário deve revisá-lo regularmente para se
-    manter informado sobre eventuais mudanças.
-  </p>
-
-  <h2>9. Aceitação deste termo de privacidade</h2>
-  <p>
-    Ao utilizar o On Lab, o usuário concorda com os termos aqui descritos. Caso não concorde, o uso
-    do aplicativo deve ser interrompido.
-  </p>
-
-  <h2>10. Contato</h2>
-  <p>
-    Para dúvidas ou solicitações sobre este termo, entre em contato pelo e-mail
-    adm.etedaf&#64;gmail.com.
+    Para dúvidas ou solicitações sobre privacidade e proteção de dados, entre em contato pelo e-mail
+    <a href="mailto:adm.etedaf@gmail.com">adm.etedaf&#64;gmail.com</a>.
   </p>
 </ion-content>

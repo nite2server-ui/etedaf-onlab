@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar>
-    <ion-button slot="start" fill="clear" (click)="voltar()">
+    <ion-button slot="start" fill="clear" (click)="voltar()" aria-label="Voltar">
       <ion-icon name="chevron-back-outline"></ion-icon>
     </ion-button>
     <ion-title>Selecione a data</ion-title>
@@ -35,12 +35,33 @@
     <div #selectedDatePanel class="selected-date surface-panel">
       <h3>Data selecionada</h3>
       <p>{{ selectedDate | date: 'dd/MM/yyyy' }}</p>
+      @if (carregandoHorarios) {
+      <div class="empty-state">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p>Consultando disponibilidade...</p>
+      </div>
+      } @else if (erroHorarios) {
+      <div class="empty-state">
+        <p>{{ erroHorarios }}</p>
+        <ion-button size="small" (click)="recarregarHorarios()">Tentar novamente</ion-button>
+      </div>
+      } @else {
       <div class="buttons-container">
         <ion-button (click)="abrirOpcoesAulas()">Escolher aulas</ion-button>
         <ion-button color="danger" fill="outline" (click)="abrirOpcoesCancelamento()"
           >Cancelar aulas</ion-button
         >
       </div>
+      @if (aulasOcupadasPorOutros.length > 0) {
+      <div class="occupied-summary">
+        <p class="section-label">Horários já ocupados nesta data:</p>
+        <ul>
+          @for (item of aulasOcupadasPorOutros; track item.aula + item.professor) {
+          <li><strong>{{ item.aula }}</strong> — {{ item.professor }}</li>
+          }
+        </ul>
+      </div>
+      } }
     </div>
     } @if (exibirAulasReservadas) {
     <section #cancelPanel class="surface-panel booking-panel">

@@ -15,6 +15,7 @@ import { UserSummary } from 'src/app/models/user.model';
 export class ProfessoresCadastradosPage implements OnInit {
   approvedUsers: UserSummary[] = [];
   searchTerm = '';
+  showInactive = false;
   isLoading = false;
   errorMessage = '';
 
@@ -43,7 +44,7 @@ export class ProfessoresCadastradosPage implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
     this.userService
-      .getApprovedUsers()
+      .getApprovedUsers(this.showInactive)
       .pipe(finalize(() => (this.isLoading = false)))
       .subscribe({
         next: (users) => {
@@ -55,8 +56,17 @@ export class ProfessoresCadastradosPage implements OnInit {
       });
   }
 
+  toggleShowInactive() {
+    this.showInactive = !this.showInactive;
+    this.loadApprovedUsers();
+  }
+
+  getRoleLabel(role: string): string {
+    return role === 'admin' ? 'Administrador' : 'Professor';
+  }
+
   async changeRole(user: UserSummary) {
-    if (user.isOwner) {
+    if (user.isOwner || user.active === false) {
       return;
     }
 
@@ -79,6 +89,97 @@ export class ProfessoresCadastradosPage implements OnInit {
       error: async (err) => {
         const message =
           err?.error?.message || err?.error?.error || 'Não foi possível alterar o perfil.';
+        await this.notificationService.showToast(message, 'danger');
+      },
+    });
+  }
+
+  async deactivateUser(user: UserSummary) {
+    if (user.isOwner) {
+      return;
+    }
+
+    const confirmed = await this.notificationService.confirm({
+      header: 'Desativar conta',
+      message: `Deseja desativar o acesso de ${user.name}? O login será bloqueado imediatamente, mas o histórico de reservas será preservado.`,
+      confirmText: 'Desativar',
+      destructive: true,
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.userService.deactivateUser(user.id).subscribe({
+      next: async (res) => {
+        await this.notificationService.showToast(
+          res.message || 'Conta desativada com sucesso.',
+          'success'
+        );
+        this.loadApprovedUsers();
+      },
+      error: async (err) => {
+        const message =
+          err?.error?.message || err?.error?.error || 'Não foi possível desativar a conta.';
+        await this.notificationService.showToast(message, 'danger');
+      },
+    });
+  }
+
+  async reactivateUser(user: UserSummary) {
+    const confirmed = await this.notificationService.confirm({
+      header: 'Reativar conta',
+      message: `Deseja reativar o acesso de ${user.name}?`,
+      confirmText: 'Reativar',
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.userService.reactivateUser(user.id).subscribe({
+      next: async (res) => {
+        await this.notificationService.showToast(
+          res.message || 'Conta reativada com sucesso.',
+          'success'
+        );
+        this.loadApprovedUsers();
+      },
+      error: async (err) => {
+        const message =
+          err?.error?.message || err?.error?.error || 'Não foi possível reativar a conta.';
+        await this.notificationService.showToast(message, 'danger');
+      },
+    });
+  }
+
+  async anonymizeUser(user: UserSummary) {
+    if (user.isOwner || user.isAnonymized) {
+      return;
+    }
+
+    const confirmed = await this.notificationService.confirm({
+      header: 'Anonimizar dados (LGPD)',
+      message: `Ação irreversível: nome, e-mail e credenciais de ${user.name} serão apagados permanentemente, preservando apenas o histórico anônimo de reservas. Deseja continuar?`,
+      confirmText: 'Anonimizar definitivamente',
+      destructive: true,
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.userService.anonymizeUser(user.id).subscribe({
+      next: async (res) => {
+        await this.notificationService.showToast(
+          res.message || 'Conta anonimizada com sucesso.',
+          'success'
+        );
+        this.loadApprovedUsers();
+      },
+      error: async (err) => {
+        const message =
+          err?.error?.message || err?.error?.error || 'Não foi possível anonimizar a conta.';
         await this.notificationService.showToast(message, 'danger');
       },
     });

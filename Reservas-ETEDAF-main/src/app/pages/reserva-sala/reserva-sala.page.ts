@@ -16,6 +16,7 @@ import { Sala } from '../../models/sala.model';
 export class ReservaSalaPage implements OnInit {
   salas: Sala[] = [];
   carregando = true;
+  erroCarregamento = '';
 
   constructor(
     private apiService: ApiService,
@@ -30,6 +31,7 @@ export class ReservaSalaPage implements OnInit {
 
   carregarSalas() {
     this.carregando = true;
+    this.erroCarregamento = '';
     this.apiService
       .getSalas(true)
       .pipe(finalize(() => (this.carregando = false)))
@@ -38,6 +40,8 @@ export class ReservaSalaPage implements OnInit {
           this.salas = data;
         },
         error: () => {
+          this.erroCarregamento =
+            'Não foi possível carregar as salas. O servidor pode estar iniciando.';
           void this.notificationService.showToast(
             'Erro ao buscar salas. O servidor pode estar iniciando, tente novamente.',
             'danger'

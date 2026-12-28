@@ -2,7 +2,7 @@ const db = require('../config/dbTurso');
 
 async function findByEmail(email) {
   const result = await db.execute({
-    sql: 'SELECT id, name, email, password, role, approved, is_owner FROM users WHERE email = ?',
+    sql: 'SELECT id, name, email, password, role, approved, is_owner, COALESCE(active, 1) AS active FROM users WHERE email = ?',
     args: [email],
   });
   return result.rows[0] || null;
@@ -10,7 +10,7 @@ async function findByEmail(email) {
 
 async function findById(id) {
   const result = await db.execute({
-    sql: 'SELECT id, name, email, password, role, approved, is_owner FROM users WHERE id = ?',
+    sql: 'SELECT id, name, email, password, role, approved, is_owner, COALESCE(active, 1) AS active FROM users WHERE id = ?',
     args: [id],
   });
   return result.rows[0] || null;
@@ -30,19 +30,12 @@ async function updatePassword(userId, passwordHash) {
   });
 }
 
-async function updateApprovalAndRole(userId, approved, role) {
-  return db.execute({
-    sql: 'UPDATE users SET approved = ?, role = ? WHERE id = ?',
-    args: [approved, role, userId],
-  });
-}
-
 async function findPending() {
   const result = await db.execute({
     sql: `
-      SELECT id, name, email, role, approved, is_owner
+      SELECT id, name, email, role, approved, is_owner, COALESCE(active, 1) AS active
       FROM users
-      WHERE approved = 0
+      WHERE approved = 0 AND COALESCE(active, 1) = 1
       ORDER BY name ASC
     `,
     args: [],
@@ -50,13 +43,14 @@ async function findPending() {
   return result.rows || [];
 }
 
-async function findApproved() {
+async function findApproved({ includeInactive = false } = {}) {
+  const activeFilter = includeInactive ? '' : 'AND COALESCE(active, 1) = 1';
   const result = await db.execute({
     sql: `
-      SELECT id, name, email, role, approved, is_owner
+      SELECT id, name, email, role, approved, is_owner, COALESCE(active, 1) AS active
       FROM users
-      WHERE approved = 1
-      ORDER BY name ASC
+      WHERE approved = 1 ${activeFilter}
+      ORDER BY COALESCE(active, 1) DESC, name ASC
     `,
     args: [],
   });
@@ -68,7 +62,7 @@ async function findApprovedTeachers() {
     sql: `
       SELECT id, name
       FROM users
-      WHERE approved = 1
+      WHERE approved = 1 AND COALESCE(active, 1) = 1
       ORDER BY name ASC
     `,
     args: [],
@@ -78,7 +72,7 @@ async function findApprovedTeachers() {
 
 async function approveById(id) {
   return db.execute({
-    sql: 'UPDATE users SET approved = 1 WHERE id = ?',
+    sql: 'UPDATE users SET approved = 1, active = 1 WHERE id = ?',
     args: [id],
   });
 }
@@ -97,15 +91,34 @@ async function updateRoleById(id, role) {
   });
 }
 
+async function setActiveById(id, active) {
+  return db.execute({
+    sql: 'UPDATE users SET active = ? WHERE id = ?',
+    args: [active ? 1 : 0, id],
+  });
+}
+
+async function anonymizeById(id, { name, email, passwordHash }) {
+  return db.execute({
+    sql: `
+      UPDATE users
+      SET name = ?, email = ?, password = ?, role = 'teacher', active = 0
+      WHERE id = ?
+    `,
+    args: [name, email, passwordHash, id],
+  });
+}
+
 async function countApprovedAdmins() {
   const result = await db.execute({
-    sql: "SELECT COUNT(*) AS total FROM users WHERE role = 'admin' AND approved = 1",
+    sql: "SELECT COUNT(*) AS total FROM users WHERE role = 'admin' AND approved = 1 AND COALESCE(active, 1) = 1",
     args: [],
   });
   return Number(result.rows[0]?.total || 0);
 }
 
 module.exports = {
+  anonymizeById,
   approveById,
   countApprovedAdmins,
   create,
@@ -115,7 +128,7 @@ module.exports = {
   findByEmail,
   findById,
   findPending,
-  updateApprovalAndRole,
+  setActiveById,
   updatePassword,
   updateRoleById,
 };

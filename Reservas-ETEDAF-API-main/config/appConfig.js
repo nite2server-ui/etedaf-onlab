@@ -1,13 +1,13 @@
-const DEFAULT_LOCAL_ORIGINS = [
+const CAPACITOR_ORIGINS = ['https://localhost', 'capacitor://localhost'];
+
+const DEV_LOCAL_ORIGINS = [
   'http://localhost',
   'http://localhost:8100',
   'http://localhost:4200',
   'http://localhost:3000',
-  'https://localhost',
   'https://localhost:8100',
   'https://localhost:4200',
   'https://localhost:3000',
-  'capacitor://localhost',
   'http://127.0.0.1:8100',
   'http://127.0.0.1:4200',
   'http://127.0.0.1:3000',
@@ -114,12 +114,28 @@ function parseAllowedOrigins(raw, primaryOrigin) {
 }
 
 function getAllowedOrigins() {
-  return [
-    ...new Set([
-      ...parseAllowedOrigins(rawAllowedOrigins, frontendOrigin),
-      ...DEFAULT_LOCAL_ORIGINS,
-    ]),
-  ];
+  const localOrigins = isProduction
+    ? CAPACITOR_ORIGINS
+    : [...CAPACITOR_ORIGINS, ...DEV_LOCAL_ORIGINS];
+  return [...new Set([...parseAllowedOrigins(rawAllowedOrigins, frontendOrigin), ...localOrigins])];
+}
+
+function validateStartupConfig() {
+  if (!isProduction) {
+    return;
+  }
+
+  if (!jwtSecret || jwtSecret.length < 32) {
+    throw new Error('JWT_SECRET ausente ou muito curto em produção (mínimo 32 caracteres).');
+  }
+
+  if (!process.env.JWT_RESET_SECRET || process.env.JWT_RESET_SECRET.length < 32) {
+    throw new Error('JWT_RESET_SECRET ausente ou muito curto em produção (mínimo 32 caracteres).');
+  }
+
+  if (process.env.JWT_RESET_SECRET === jwtSecret) {
+    throw new Error('JWT_RESET_SECRET deve ser diferente de JWT_SECRET em produção.');
+  }
 }
 
 function normalizeVersion(version) {
@@ -226,4 +242,5 @@ module.exports = {
   refreshTokenExpiresIn,
   refreshTokenTtlMs,
   resetTokenExpiresIn,
+  validateStartupConfig,
 };

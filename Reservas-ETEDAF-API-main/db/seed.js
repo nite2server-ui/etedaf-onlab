@@ -3,6 +3,12 @@ const bcrypt = require('bcryptjs');
 const db = require('../config/dbTurso');
 
 async function seed() {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
+    throw new Error(
+      'db:seed bloqueado em produção (NODE_ENV=production) para impedir criação de senhas padrão.'
+    );
+  }
+
   const existingUsers = await db.execute('SELECT COUNT(*) AS total FROM users');
   if (Number(existingUsers.rows[0]?.total || 0) === 0) {
     const adminPass = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || 'Admin@1234', 10);

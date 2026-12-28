@@ -8,7 +8,17 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { Location } from '@angular/common';
-import { EMPTY, forkJoin, map, Subject, switchMap, take, takeUntil } from 'rxjs';
+import {
+  EMPTY,
+  catchError,
+  finalize,
+  forkJoin,
+  map,
+  Subject,
+  switchMap,
+  take,
+  takeUntil,
+} from 'rxjs';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Keyboard } from '@capacitor/keyboard';
@@ -48,7 +58,10 @@ export class CalendarioPage implements OnInit, OnDestroy {
   aulasSelecionadasParaCancelar: string[] = [];
 
   aulasDisponiveis: string[] = [...AULAS_DISPONIVEIS];
+  aulasOcupadasPorOutros: { aula: string; professor: string }[] = [];
   aulasSelecionadas: string[] = [];
+  carregandoHorarios = false;
+  erroHorarios = '';
   componenteCurricular = '';
   anoTurma = '';
   objetivo = '';
@@ -58,6 +71,7 @@ export class CalendarioPage implements OnInit, OnDestroy {
 
   private dateRefreshTimer: ReturnType<typeof setInterval> | null = null;
   private keyboardListeners: PluginListenerHandle[] = [];
+  private dateSelection$ = new Subject<string>();
   private destroy$ = new Subject<void>();
 
   @ViewChild('componenteCurricularInput', { read: ElementRef })
@@ -95,6 +109,73 @@ export class CalendarioPage implements OnInit, OnDestroy {
     if (id) {
       this.salaId = Number(id);
     }
+
+    this.dateSelection$
+      .pipe(
+        switchMap((dateIso) => {
+          this.carregandoHorarios = true;
+          this.erroHorarios = '';
+          this.aulasDisponiveis = [];
+          this.aulasReservadasUsuario = [];
+          this.aulasOcupadasPorOutros = [];
+
+          return this.authService.getCurrentUser().pipe(
+            take(1),
+            switchMap((user) => {
+              if (!user) {
+                return EMPTY;
+              }
+              return this.apiService.getReservationsByDate(dateIso, this.salaId).pipe(
+                map((reservas) => ({ reservas, userId: user.id, dateIso })),
+                catchError(() => {
+                  this.erroHorarios = 'Não foi possível consultar os horários para esta data.';
+                  void this.notificationService.showToast(
+                    'Erro ao consultar horários disponíveis para esta data.',
+                    'danger'
+                  );
+                  return EMPTY;
+                }),
+                finalize(() => {
+                  this.carregandoHorarios = false;
+                })
+              );
+            })
+          );
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(({ reservas, userId, dateIso }) => {
+        if (dateIso !== this.selectedDate) {
+          return;
+        }
+        const reservasDoDia = reservas.filter(
+          (reserva: Reservation) => reserva.date === dateIso && reserva.classId === this.salaId
+        );
+
+        const aulasReservadasUsuario = reservasDoDia
+          .filter((reserva) => reserva.teacherId === userId)
+          .flatMap((reserva) => parseTimeSlots(reserva.time));
+
+        const ocupadasOutros: { aula: string; professor: string }[] = [];
+        for (const reserva of reservasDoDia.filter((r) => r.teacherId !== userId)) {
+          const professor = reserva.teacherName || `Professor #${reserva.teacherId}`;
+          for (const slot of parseTimeSlots(reserva.time)) {
+            ocupadasOutros.push({ aula: slot, professor });
+          }
+        }
+        const aulasReservadasOutros = ocupadasOutros.map((item) => item.aula);
+
+        this.aulasReservadasUsuario = aulasReservadasUsuario;
+        this.aulasOcupadasPorOutros = ocupadasOutros;
+        this.aulasDisponiveis = AULAS_DISPONIVEIS.filter(
+          (aula) => !aulasReservadasOutros.includes(aula) && !aulasReservadasUsuario.includes(aula)
+        );
+
+        this.aulasExibidas = this.aulasDisponiveis.map((aula) => ({
+          nome: aula,
+          reservada: aulasReservadasUsuario.includes(aula),
+        }));
+      });
 
     this.dateRefreshTimer = setInterval(() => {
       this.calcularDatas();
@@ -161,54 +242,13 @@ export class CalendarioPage implements OnInit, OnDestroy {
     this.anoTurma = '';
     this.objetivo = '';
     this.scrollToSection(() => this.selectedDatePanel);
+    this.dateSelection$.next(this.selectedDate);
+  }
 
-    this.authService
-      .getCurrentUser()
-      .pipe(
-        take(1),
-        switchMap((user) => {
-          if (!user) {
-            return EMPTY;
-          }
-          return this.apiService
-            .getReservationsByDate(this.selectedDate, this.salaId)
-            .pipe(map((reservas) => ({ reservas, userId: user.id })));
-        }),
-        takeUntil(this.destroy$)
-      )
-      .subscribe({
-        next: ({ reservas, userId }) => {
-          const reservasDoDia = reservas.filter(
-            (reserva: Reservation) =>
-              reserva.date === this.selectedDate && reserva.classId === this.salaId
-          );
-
-          const aulasReservadasUsuario = reservasDoDia
-            .filter((reserva) => reserva.teacherId === userId)
-            .flatMap((reserva) => parseTimeSlots(reserva.time));
-
-          const aulasReservadasOutros = reservasDoDia
-            .filter((reserva) => reserva.teacherId !== userId)
-            .flatMap((reserva) => parseTimeSlots(reserva.time));
-
-          this.aulasReservadasUsuario = aulasReservadasUsuario;
-          this.aulasDisponiveis = AULAS_DISPONIVEIS.filter(
-            (aula) =>
-              !aulasReservadasOutros.includes(aula) && !aulasReservadasUsuario.includes(aula)
-          );
-
-          this.aulasExibidas = this.aulasDisponiveis.map((aula) => ({
-            nome: aula,
-            reservada: aulasReservadasUsuario.includes(aula),
-          }));
-        },
-        error: () => {
-          void this.notificationService.showToast(
-            'Erro ao consultar horários disponíveis para esta data.',
-            'danger'
-          );
-        },
-      });
+  recarregarHorarios() {
+    if (this.selectedDate) {
+      this.dateSelection$.next(this.selectedDate);
+    }
   }
 
   async cancelarAulasSelecionadas() {

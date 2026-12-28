@@ -1,19 +1,19 @@
 const equipmentRepository = require('../repositories/equipmentRepository');
 const equipmentReservationRepository = require('../repositories/equipmentReservationRepository');
 
-const getEquipments = async (req, res) => {
+const getEquipments = async (req, res, next) => {
   try {
     const onlyActive = req.query.onlyActive === 'true';
     const type =
       req.query.type === 'projector' || req.query.type === 'speaker' ? req.query.type : undefined;
     const rows = await equipmentRepository.findAll({ onlyActive, type });
     return res.status(200).json(rows);
-  } catch {
-    return res.status(500).json({ error: 'Erro ao buscar equipamentos.' });
+  } catch (err) {
+    return next(err);
   }
 };
 
-const createEquipment = async (req, res) => {
+const createEquipment = async (req, res, next) => {
   const { code, name, type, active, description } = req.body;
 
   try {
@@ -31,12 +31,12 @@ const createEquipment = async (req, res) => {
     }
 
     return res.status(201).json({ message: 'Equipamento cadastrado com sucesso!' });
-  } catch {
-    return res.status(500).json({ error: 'Erro ao cadastrar equipamento.' });
+  } catch (err) {
+    return next(err);
   }
 };
 
-const updateEquipment = async (req, res) => {
+const updateEquipment = async (req, res, next) => {
   const id = Number(req.params.id);
   const { code, name, type, active, description } = req.body;
 
@@ -71,12 +71,12 @@ const updateEquipment = async (req, res) => {
     }
 
     return res.status(200).json({ message: 'Equipamento atualizado com sucesso!' });
-  } catch {
-    return res.status(500).json({ error: 'Erro ao atualizar equipamento.' });
+  } catch (err) {
+    return next(err);
   }
 };
 
-const deleteEquipment = async (req, res) => {
+const deleteEquipment = async (req, res, next) => {
   const id = Number(req.params.id);
 
   if (Number.isNaN(id)) {
@@ -103,8 +103,8 @@ const deleteEquipment = async (req, res) => {
     }
 
     return res.status(200).json({ message: 'Equipamento excluído com sucesso!' });
-  } catch {
-    return res.status(500).json({ error: 'Erro ao excluir equipamento.' });
+  } catch (err) {
+    return next(err);
   }
 };
 

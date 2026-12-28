@@ -17,7 +17,11 @@ test.describe('Public portal, /onlab routes, legacy redirects & Accessibility (a
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze();
-    expect(accessibilityScanResults.violations.filter((v) => v.impact === 'critical')).toEqual([]);
+    expect(
+      accessibilityScanResults.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      )
+    ).toEqual([]);
 
     await page.route('**/api/auth/**', (route) =>
       route.fulfill({
@@ -92,7 +96,9 @@ test.describe('Public portal, /onlab routes, legacy redirects & Accessibility (a
     await expect(page).toHaveURL(/\/onlab\/privacidade/);
 
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-    expect(results.violations.filter((v) => v.impact === 'critical')).toEqual([]);
+    expect(
+      results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
+    ).toEqual([]);
   });
 });
 
@@ -354,7 +360,11 @@ test.describe('Authenticated user & admin flows (mocked API)', () => {
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze();
-    expect(accessibilityScanResults.violations.filter((v) => v.impact === 'critical')).toEqual([]);
+    expect(
+      accessibilityScanResults.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      )
+    ).toEqual([]);
 
     // Select a day in the calendar datetime control
     await page.locator('ion-datetime#dataEquipamento').evaluate((el) => {

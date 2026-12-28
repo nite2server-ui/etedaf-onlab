@@ -120,7 +120,11 @@ export class AgendamentosPage implements OnInit {
     }
 
     const header = ['Data', 'Sala', 'Horários', 'Professor', 'Disciplina', 'Turma', 'Objetivo'];
-    const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const escapeCsv = (val: unknown) => {
+      const raw = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const rows = lista.map((r) => {
       const salaNome = r.className || this.salas.find((s) => s.id === r.classId)?.name || r.classId;
       return [

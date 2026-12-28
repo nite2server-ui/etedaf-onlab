@@ -43,7 +43,7 @@ async function findOccupiedSlotsByDate(date) {
   return result.rows || [];
 }
 
-async function findAll({ date, month, from, to, teacherId } = {}) {
+async function findAll({ date, month, from, to, teacherId, limit } = {}) {
   const filters = [];
   const args = [];
 
@@ -72,6 +72,11 @@ async function findAll({ date, month, from, to, teacherId } = {}) {
     args.push(Number(teacherId));
   }
 
+  const parsedLimit = Number.parseInt(String(limit ?? ''), 10);
+  const safeLimit =
+    Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 1000) : 500;
+  args.push(safeLimit);
+
   const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
   const result = await db.execute({
     sql: `
@@ -96,6 +101,7 @@ async function findAll({ date, month, from, to, teacherId } = {}) {
       LEFT JOIN equipments s ON s.id = er.speaker_id
       ${whereClause}
       ORDER BY er.date ASC, er.time ASC, er.id ASC
+      LIMIT ?
     `,
     args,
   });

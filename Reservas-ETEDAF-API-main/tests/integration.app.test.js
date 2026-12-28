@@ -46,6 +46,7 @@ function createDbMock() {
         role: 'admin',
         approved: 1,
         is_owner: 1,
+        active: 1,
       },
       {
         id: 2,
@@ -55,6 +56,7 @@ function createDbMock() {
         role: 'teacher',
         approved: 1,
         is_owner: 0,
+        active: 1,
       },
       {
         id: 3,
@@ -64,6 +66,7 @@ function createDbMock() {
         role: 'admin',
         approved: 1,
         is_owner: 0,
+        active: 1,
       },
     ],
     refreshTokens: [],
@@ -116,25 +119,34 @@ function createDbMock() {
     const args = typeof query === 'string' ? [] : query.args || [];
     const normalized = sql.replace(/\s+/g, ' ').trim();
 
+    if (normalized === 'SELECT 1 AS ok') {
+      return result([{ ok: 1 }]);
+    }
+
     if (
-      normalized ===
-      'SELECT id, name, email, password, role, approved, is_owner FROM users WHERE email = ?'
+      normalized.startsWith('SELECT id, name, email, password, role, approved, is_owner') &&
+      normalized.endsWith('FROM users WHERE email = ?')
     ) {
       const user = state.users.find((item) => item.email === args[0]);
       return result(user ? [user] : []);
     }
 
     if (
-      normalized ===
-      'SELECT id, name, email, password, role, approved, is_owner FROM users WHERE id = ?'
+      normalized.startsWith('SELECT id, name, email, password, role, approved, is_owner') &&
+      normalized.endsWith('FROM users WHERE id = ?')
     ) {
       const user = state.users.find((item) => item.id === Number(args[0]));
       return result(user ? [user] : []);
     }
 
-    if (normalized === 'SELECT id, role, approved, password FROM users WHERE id = ?') {
+    if (
+      normalized === 'SELECT id, role, approved, active, password FROM users WHERE id = ?' ||
+      normalized === 'SELECT id, role, approved, password FROM users WHERE id = ?'
+    ) {
       const user = state.users.find((item) => item.id === Number(args[0]));
-      return result(user ? [projectUser(user, ['id', 'role', 'approved', 'password'])] : []);
+      return result(
+        user ? [projectUser(user, ['id', 'role', 'approved', 'active', 'password'])] : []
+      );
     }
 
     if (
@@ -149,6 +161,7 @@ function createDbMock() {
         role: args[3],
         approved: args[4],
         is_owner: 0,
+        active: 1,
       };
       state.users.push(user);
       return result([], 1);
@@ -190,6 +203,18 @@ function createDbMock() {
     }
 
     if (
+      normalized.startsWith('DELETE FROM refresh_tokens WHERE token = ?') &&
+      normalized.includes('RETURNING id, user_id')
+    ) {
+      const index = state.refreshTokens.findIndex((item) => item.token === args[0]);
+      if (index === -1) {
+        return result([], 0);
+      }
+      const [removed] = state.refreshTokens.splice(index, 1);
+      return result([{ id: removed.id, user_id: removed.user_id }], 1);
+    }
+
+    if (
       normalized.includes("FROM refresh_tokens WHERE token = ? AND expires_at > datetime('now')")
     ) {
       const tokenRow = state.refreshTokens.find((item) => item.token === args[0]);
@@ -202,18 +227,45 @@ function createDbMock() {
       return result([], before - state.refreshTokens.length);
     }
 
-    if (normalized.includes('FROM users WHERE approved = 0 ORDER BY name ASC')) {
+    if (normalized.includes('FROM users WHERE approved = 0')) {
       const rows = state.users
-        .filter((item) => item.approved === 0)
+        .filter((item) => item.approved === 0 && (item.active ?? 1) === 1)
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((item) => projectUser(item, ['id', 'name', 'email', 'role', 'approved', 'is_owner']));
+        .map((item) =>
+          projectUser(item, ['id', 'name', 'email', 'role', 'approved', 'is_owner', 'active'])
+        );
       return result(rows);
     }
 
-    if (normalized === 'UPDATE users SET approved = 1 WHERE id = ?') {
+    if (
+      normalized === 'UPDATE users SET approved = 1, active = 1 WHERE id = ?' ||
+      normalized === 'UPDATE users SET approved = 1 WHERE id = ?'
+    ) {
       const user = state.users.find((item) => item.id === Number(args[0]));
       if (!user) return result([], 0);
       user.approved = 1;
+      user.active = 1;
+      return result([], 1);
+    }
+
+    if (normalized === 'UPDATE users SET active = ? WHERE id = ?') {
+      const user = state.users.find((item) => item.id === Number(args[1]));
+      if (!user) return result([], 0);
+      user.active = Number(args[0]);
+      return result([], 1);
+    }
+
+    if (
+      normalized ===
+      "UPDATE users SET name = ?, email = ?, password = ?, role = 'teacher', active = 0 WHERE id = ?"
+    ) {
+      const user = state.users.find((item) => item.id === Number(args[3]));
+      if (!user) return result([], 0);
+      user.name = args[0];
+      user.email = args[1];
+      user.password = args[2];
+      user.role = 'teacher';
+      user.active = 0;
       return result([], 1);
     }
 
@@ -223,26 +275,29 @@ function createDbMock() {
       return result([], before - state.users.length);
     }
 
-    if (normalized.includes('SELECT id, name FROM users WHERE approved = 1 ORDER BY name ASC')) {
+    if (normalized.includes('SELECT id, name FROM users WHERE approved = 1')) {
       const rows = state.users
-        .filter((item) => item.approved === 1)
+        .filter((item) => item.approved === 1 && (item.active ?? 1) === 1)
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((item) => ({ id: item.id, name: item.name }));
       return result(rows);
     }
 
-    if (normalized.includes('FROM users WHERE approved = 1 ORDER BY name ASC')) {
+    if (normalized.includes('FROM users WHERE approved = 1')) {
+      const onlyActive = normalized.includes('AND COALESCE(active, 1) = 1');
       const rows = state.users
-        .filter((item) => item.approved === 1)
+        .filter((item) => item.approved === 1 && (!onlyActive || (item.active ?? 1) === 1))
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((item) => projectUser(item, ['id', 'name', 'email', 'role', 'approved', 'is_owner']));
+        .map((item) =>
+          projectUser(item, ['id', 'name', 'email', 'role', 'approved', 'is_owner', 'active'])
+        );
       return result(rows);
     }
 
-    if (
-      normalized === "SELECT COUNT(*) AS total FROM users WHERE role = 'admin' AND approved = 1"
-    ) {
-      const total = state.users.filter((u) => u.role === 'admin' && u.approved === 1).length;
+    if (normalized.startsWith("SELECT COUNT(*) AS total FROM users WHERE role = 'admin'")) {
+      const total = state.users.filter(
+        (u) => u.role === 'admin' && u.approved === 1 && (u.active ?? 1) === 1
+      ).length;
       return result([{ total }]);
     }
 

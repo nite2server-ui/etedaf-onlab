@@ -17,6 +17,9 @@ router.put(
   validate(changeRoleSchema),
   userController.changeUserRole
 );
+router.put('/:id/deactivate', authenticate, adminOnly, userController.deactivateUser);
+router.put('/:id/reactivate', authenticate, adminOnly, userController.reactivateUser);
+router.post('/:id/anonymize', authenticate, adminOnly, userController.anonymizeUser);
 router.get('/approved-teachers', authenticate, userController.getApprovedTeachers);
 
 module.exports = router;

@@ -1,13 +1,26 @@
 const equipmentRepository = require('../repositories/equipmentRepository');
 const equipmentReservationRepository = require('../repositories/equipmentReservationRepository');
 const userRepository = require('../repositories/userRepository');
-const { normalizeReservationTimes } = require('../utils/reservationUtils');
+const {
+  isDateWithinBookingWindow,
+  normalizeReservationTimes,
+} = require('../utils/reservationUtils');
 
 const CONFLICT_MESSAGE =
   'Um ou mais equipamentos selecionados já estão reservados em um dos horários escolhidos.';
 
-const createEquipmentReservation = async (req, res) => {
-  const { date, time, projectorId, speakerId, createdAt } = req.body;
+function shouldEnforceBookingWindow() {
+  if (process.env.ENFORCE_BOOKING_WINDOW === 'true') {
+    return true;
+  }
+  if (process.env.ENFORCE_BOOKING_WINDOW === 'false') {
+    return false;
+  }
+  return process.env.NODE_ENV !== 'test';
+}
+
+const createEquipmentReservation = async (req, res, next) => {
+  const { date, time, projectorId, speakerId } = req.body;
 
   try {
     const teacherId = req.user.id;
@@ -16,6 +29,13 @@ const createEquipmentReservation = async (req, res) => {
 
     if (userRole !== 'teacher' && userRole !== 'admin') {
       return res.status(403).json({ error: 'Somente professores podem criar reservas.' });
+    }
+
+    if (shouldEnforceBookingWindow() && !isDateWithinBookingWindow(date)) {
+      return res.status(400).json({
+        error: 'Reservas são permitidas apenas de hoje até a sexta-feira da semana atual.',
+        message: 'Reservas são permitidas apenas de hoje até a sexta-feira da semana atual.',
+      });
     }
 
     const requestedTimes = [...new Set(normalizeReservationTimes(time))];
@@ -82,7 +102,7 @@ const createEquipmentReservation = async (req, res) => {
       });
     }
 
-    const timestamp = createdAt || new Date().toISOString().replace('T', ' ').slice(0, 19);
+    const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 19);
     const result = await equipmentReservationRepository.create({
       date,
       times: requestedTimes,
@@ -104,13 +124,13 @@ const createEquipmentReservation = async (req, res) => {
         message: CONFLICT_MESSAGE,
       });
     }
-    return res.status(500).json({ error: 'Erro ao criar reserva de equipamento.' });
+    return next(error);
   }
 };
 
-const getAllEquipmentReservations = async (req, res) => {
+const getAllEquipmentReservations = async (req, res, next) => {
   try {
-    const { date, from, to, month, mine } = req.query;
+    const { date, from, to, month, mine, limit } = req.query;
     const teacherId = mine === 'true' ? req.user.id : undefined;
 
     const rows = await equipmentReservationRepository.findAll({
@@ -119,15 +139,16 @@ const getAllEquipmentReservations = async (req, res) => {
       to,
       month,
       teacherId,
+      limit,
     });
 
     return res.status(200).json(rows);
-  } catch {
-    return res.status(500).json({ error: 'Erro ao buscar reservas de equipamentos.' });
+  } catch (err) {
+    return next(err);
   }
 };
 
-const updateEquipmentReservation = async (req, res) => {
+const updateEquipmentReservation = async (req, res, next) => {
   const id = Number(req.params.id);
   const { time } = req.body;
 
@@ -191,11 +212,11 @@ const updateEquipmentReservation = async (req, res) => {
         message: CONFLICT_MESSAGE,
       });
     }
-    return res.status(500).json({ message: 'Erro ao atualizar reserva.' });
+    return next(error);
   }
 };
 
-const deleteEquipmentReservation = async (req, res) => {
+const deleteEquipmentReservation = async (req, res, next) => {
   const id = Number(req.params.id);
 
   if (Number.isNaN(id)) {
@@ -223,8 +244,8 @@ const deleteEquipmentReservation = async (req, res) => {
     }
 
     return res.status(200).json({ message: 'Reserva de equipamento excluída com sucesso!' });
-  } catch {
-    return res.status(500).json({ message: 'Erro ao excluir reserva.' });
+  } catch (err) {
+    return next(err);
   }
 };
 

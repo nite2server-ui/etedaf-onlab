@@ -68,11 +68,15 @@ async function revokeTokens(userId) {
   });
 }
 
+function toSqlUtcTimestamp(date) {
+  return date.toISOString().replace('T', ' ').slice(0, 19);
+}
+
 async function generateTokens(user) {
   const accessToken = signAccessToken(user);
   const refreshToken = generateRefreshToken();
   const refreshTokenHash = hashRefreshToken(refreshToken);
-  const expiresAt = getRefreshTokenExpiryDate().toISOString();
+  const expiresAt = toSqlUtcTimestamp(getRefreshTokenExpiryDate());
 
   await db.execute({
     sql: 'INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)',
@@ -86,24 +90,14 @@ async function consumeValidRefreshToken(providedRefreshToken) {
   const tokenHash = hashRefreshToken(providedRefreshToken);
   const tokenResult = await db.execute({
     sql: `
-      SELECT id, user_id
-      FROM refresh_tokens
-      WHERE token = ? AND expires_at > datetime('now')
+      DELETE FROM refresh_tokens
+      WHERE token = ? AND replace(substr(expires_at, 1, 19), 'T', ' ') > datetime('now')
+      RETURNING id, user_id
     `,
     args: [tokenHash],
   });
 
-  const dbToken = tokenResult.rows[0];
-  if (!dbToken) {
-    return null;
-  }
-
-  await db.execute({
-    sql: 'DELETE FROM refresh_tokens WHERE id = ?',
-    args: [dbToken.id],
-  });
-
-  return dbToken;
+  return tokenResult.rows[0] || null;
 }
 
 module.exports = {

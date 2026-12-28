@@ -133,6 +133,13 @@ export class PortalPage implements OnInit, OnDestroy {
 
   private startAutoSlide(): void {
     this.stopAutoSlide();
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
     this.slideTimer = setInterval(() => {
       if (!this.isPaused) {
         this.nextSlide();

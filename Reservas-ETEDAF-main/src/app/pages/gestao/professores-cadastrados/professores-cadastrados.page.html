@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar>
-    <ion-button slot="start" fill="clear" (click)="voltar()">
+    <ion-button slot="start" fill="clear" (click)="voltar()" aria-label="Voltar">
       <ion-icon name="chevron-back-outline"></ion-icon>
     </ion-button>
     <ion-title>Professores Cadastrados</ion-title>
@@ -13,14 +13,27 @@
     <section class="page-hero">
       <p class="eyebrow">Equipe</p>
       <h1>Perfis aprovados</h1>
-      <p>Visualize os professores cadastrados e altere o nível de acesso quando necessário.</p>
+      <p>
+        Visualize os professores cadastrados, ajuste o nível de acesso ou desative/anonimize contas
+        inativas preservando o histórico.
+      </p>
     </section>
 
-    <ion-searchbar
-      placeholder="Buscar por nome ou e-mail"
-      [(ngModel)]="searchTerm"
-      debounce="200"
-    ></ion-searchbar>
+    <div class="filter-bar">
+      <ion-searchbar
+        placeholder="Buscar por nome ou e-mail"
+        [(ngModel)]="searchTerm"
+        debounce="200"
+      ></ion-searchbar>
+      <ion-button
+        size="small"
+        [fill]="showInactive ? 'solid' : 'outline'"
+        color="medium"
+        (click)="toggleShowInactive()"
+      >
+        {{ showInactive ? 'Ocultar inativos' : 'Mostrar inativos' }}
+      </ion-button>
+    </div>
 
     @if (isLoading) {
     <div class="empty-state surface-panel">
@@ -34,23 +47,37 @@
     </div>
     } @if (!isLoading && !errorMessage) { @if (filteredUsers.length > 0) {
     <div class="approved-list">
-      @for (user of filteredUsers; track user) {
+      @for (user of filteredUsers; track user.id) {
       <article class="approved-card surface-panel">
         <div class="user-copy">
           <h2>{{ user.name }}</h2>
           <p>{{ user.email }}</p>
-          <span class="role-badge">{{ user.role }}</span>
+          <span class="role-badge">{{ getRoleLabel(user.role) }}</span>
           @if (user.isOwner) {
           <span class="role-badge">Admin Principal</span>
+          } @if (user.active === false) {
+          <span class="role-badge">{{ user.isAnonymized ? 'Anonimizado (LGPD)' : 'Inativo' }}</span>
           }
         </div>
-        @if (user.isOwner) {
-        <ion-button color="medium" fill="outline" [disabled]="true"> Admin Principal </ion-button>
-        } @else {
-        <ion-button color="primary" (click)="changeRole(user)">
-          Mudar para {{ user.role === 'teacher' ? 'Admin' : 'Teacher' }}
-        </ion-button>
-        }
+        <div class="user-actions">
+          @if (user.isOwner) {
+          <ion-button color="medium" fill="outline" [disabled]="true"> Admin Principal </ion-button>
+          } @else if (user.active !== false) {
+          <ion-button color="primary" size="small" (click)="changeRole(user)">
+            Mudar para {{ user.role === 'teacher' ? 'Administrador' : 'Professor' }}
+          </ion-button>
+          <ion-button color="danger" fill="outline" size="small" (click)="deactivateUser(user)">
+            Desativar
+          </ion-button>
+          } @else { @if (!user.isAnonymized) {
+          <ion-button color="success" fill="outline" size="small" (click)="reactivateUser(user)">
+            Reativar
+          </ion-button>
+          <ion-button color="danger" size="small" (click)="anonymizeUser(user)">
+            Anonimizar (LGPD)
+          </ion-button>
+          } }
+        </div>
       </article>
       }
     </div>

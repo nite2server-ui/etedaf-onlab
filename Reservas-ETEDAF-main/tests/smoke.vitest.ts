@@ -17,7 +17,7 @@ describe('Frontend smoke & utility tests', () => {
 
   it('defines valid production environment configuration', () => {
     expect(prodEnv.production).toBe(true);
-    expect(prodEnv.apiUrl).toMatch(/^https:\/\//);
+    expect(prodEnv.apiUrl).toMatch(/^(https:\/\/|\/api$)/);
   });
 
   it('exports standard slots and classes constants', () => {
@@ -41,9 +41,15 @@ describe('Frontend smoke & utility tests', () => {
     ]);
   });
 
-  it('computes a 7-day Saturday-to-Friday booking window', () => {
-    const { minDate, maxDate } = getWeeklyBookingWindow(new Date(2026, 11, 16));
-    expect(new Date(minDate).getDay()).toBe(6);
-    expect(new Date(maxDate).getDay()).toBe(5);
+  it('computes a Saturday-to-Friday booking window without past days', () => {
+    // Wednesday 2026-12-16 -> allows Wed 16 through Fri 18
+    const midWeek = getWeeklyBookingWindow(new Date(2026, 11, 16));
+    expect(midWeek.minDate).toBe('2026-12-16');
+    expect(midWeek.maxDate).toBe('2026-12-18');
+
+    // Saturday 2026-12-19 -> allows Sat 19 through next Fri 25
+    const saturday = getWeeklyBookingWindow(new Date(2026, 11, 19));
+    expect(saturday.minDate).toBe('2026-12-19');
+    expect(saturday.maxDate).toBe('2026-12-25');
   });
 });

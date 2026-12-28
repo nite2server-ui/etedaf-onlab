@@ -3,6 +3,7 @@
     <ion-label class="labelfont" position="floating">E-mail</ion-label>
     <ion-input
       type="email"
+      autocomplete="email"
       aria-label="E-mail"
       [(ngModel)]="loginData.email"
       name="email"
@@ -13,12 +14,23 @@
   <ion-item class="form-field">
     <ion-label class="labelfont" position="floating">Senha</ion-label>
     <ion-input
-      type="password"
+      [type]="showPassword ? 'text' : 'password'"
+      autocomplete="current-password"
       aria-label="Senha"
       [(ngModel)]="loginData.password"
       name="password"
       required
     ></ion-input>
+    <ion-button
+      slot="end"
+      fill="clear"
+      type="button"
+      size="small"
+      [attr.aria-label]="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+      (click)="togglePasswordVisibility()"
+    >
+      <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+    </ion-button>
   </ion-item>
 
   <ion-button class="submit-button" [disabled]="isLoading" type="submit" color="light">

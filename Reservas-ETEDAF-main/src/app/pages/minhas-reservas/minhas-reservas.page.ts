@@ -6,7 +6,7 @@ import { ApiService } from 'src/app/services/api.service';
 import { NotificationService } from 'src/app/services/notification.service';
 import { Reservation } from 'src/app/models/reservation.model';
 import { EquipmentReservation } from 'src/app/models/equipment.model';
-import { formatIsoDateBr } from 'src/app/utils/date.util';
+import { formatIsoDateBr, getTodayIsoDate } from 'src/app/utils/date.util';
 
 @Component({
   selector: 'app-minhas-reservas',
@@ -22,6 +22,34 @@ export class MinhasReservasPage implements OnInit {
   isLoading = false;
   salasError = '';
   equipamentosError = '';
+
+  get todayIso(): string {
+    return getTodayIsoDate();
+  }
+
+  get proximasSalas(): Reservation[] {
+    return this.reservas
+      .filter((r) => r.date >= this.todayIso)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  get anterioresSalas(): Reservation[] {
+    return this.reservas
+      .filter((r) => r.date < this.todayIso)
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  get proximasEquipamentos(): EquipmentReservation[] {
+    return this.reservasEquipamentos
+      .filter((r) => r.date >= this.todayIso)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  get anterioresEquipamentos(): EquipmentReservation[] {
+    return this.reservasEquipamentos
+      .filter((r) => r.date < this.todayIso)
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
 
   constructor(
     private apiService: ApiService,
