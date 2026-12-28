@@ -9,10 +9,20 @@ form {
   margin-bottom: 10px;
 }
 
-ion-button {
+.submit-button {
   --ion-color-contrast: black !important;
   width: 80%;
   margin-top: 15px;
+}
+
+.password-toggle-btn {
+  width: auto;
+  min-width: 36px;
+  margin: 0;
+  --padding-start: 6px;
+  --padding-end: 6px;
+  --color: #374151;
+  align-self: center;
 }
 
 .error-message p {

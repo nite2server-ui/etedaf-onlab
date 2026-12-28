@@ -22,6 +22,7 @@
       required
     ></ion-input>
     <ion-button
+      class="password-toggle-btn"
       slot="end"
       fill="clear"
       type="button"
@@ -29,7 +30,10 @@
       [attr.aria-label]="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
       (click)="togglePasswordVisibility()"
     >
-      <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+      <ion-icon
+        slot="icon-only"
+        [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"
+      ></ion-icon>
     </ion-button>
   </ion-item>
 
